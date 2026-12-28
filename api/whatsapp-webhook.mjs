@@ -184,7 +184,7 @@ async function interpretar(m, conteudo) {
   // áudio que não deu para transcrever nunca é gravado como resposta ou motivo
   if (semTexto) {
     if (fora) return orientar();
-    return A.liberado(m.from) ? falar('Não consegui ouvir este áudio. Pode escrever, por favor?') : undefined;
+    return A.liberado(m.from) || await A.emColeta(m.from) ? falar('Não consegui ouvir este áudio. Pode escrever, por favor?') : undefined;
   }
   // resposta ao convite do coral: trata antes do assistente, para não virar disponibilidade do mês
   const citada = m.context && m.context.id;

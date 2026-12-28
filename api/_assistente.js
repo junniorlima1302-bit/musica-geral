@@ -544,13 +544,21 @@ const BOTOES = { mg_disp: 'DISPONIBILIDADE', mg_alterar: 'ALTERAR', mg_agenda: '
 // respostas curtas a um disparo: seguem o tratamento que já existia no webhook
 const DE_DISPARO = /^(sim|nao|posso|tenho|sim posso|nao posso|nao tenho|tenho disponibilidade|sim tenho disponibilidade|posso em todas( as datas)?|sim posso em todas( as datas)?|nao posso em nenhuma( data)?|nao tenho disponibilidade|abrir aplicativo|ok|obrigad[oa]|amem|(ja )?cheguei|(ja )?(estou|to|tou) (aqui|no local))$/;
 
+// quem não está liberado também informa as datas pela conversa, quando começa pelo disparo das datas
+async function noFluxoDeDatas(m, meus, botao, t) {
+  if (await lerSessao(m.from, botao)) return true;
+  if (botao) return botao.startsWith('mg_'); // botões do próprio fluxo (inclusive depois de expirar)
+  return !DE_DISPARO.test(t) && (m.type === 'button' || FALA_DE_DATAS.test(t)) && disparoDeDatas(m, meus);
+}
+
 // devolve true se o assistente respondeu; false deixa o webhook seguir como antes
 async function atender({ m, conteudo, meus, porAudio }) {
-  if (!liberado(m.from)) return false;
   const botao = (m.interactive && ((m.interactive.button_reply || {}).id || (m.interactive.list_reply || {}).id)) || null;
   const ctx = { tel: m.from, resposta: [], usouIa: false, erro: null, porAudio };
   let intencao = null, membroId = meus.length === 1 ? meus[0] : null;
   const t = simples(conteudo);
+  const livre = liberado(m.from);
+  if (!livre && !(await noFluxoDeDatas(m, meus, botao, t))) return false;
   const registrar = () => W.db('whatsapp_logs', { method: 'POST', prefer: 'return=minimal', body: {
     telefone: m.from, membro_id: membroId, mensagem: String(conteudo).slice(0, 500), intencao,
     resposta: ctx.resposta.join('\n---\n').slice(0, 2000) || null, usou_ia: ctx.usouIa, erro: ctx.erro
@@ -566,6 +574,8 @@ async function atender({ m, conteudo, meus, porAudio }) {
         if (r !== false) { await registrar(); return true; }
       } else await apagarSessao(m.from);
     }
+    // sem liberação, só o fluxo das datas: nada de menu, agenda ou outros assuntos
+    if (!livre && !botao && !(m.type === 'button' || FALA_DE_DATAS.test(t))) return false;
 
     // tocou em Confirmar depois que a conversa expirou: avisa, em vez de ficar calado
     if (botao === 'mg_confirmar' || botao === 'mg_corrigir') {
@@ -624,4 +634,6 @@ async function atender({ m, conteudo, meus, porAudio }) {
   }
 }
 
-module.exports = { atender, lembrar, transcrever, liberado, dataDoTurno, porPalavras };
+const emColeta = async (tel) => !!(await lerSessao(tel));
+
+module.exports = { atender, emColeta, lembrar, transcrever, liberado, dataDoTurno, porPalavras };

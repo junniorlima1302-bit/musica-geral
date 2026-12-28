@@ -1,11 +1,15 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Compromissos</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
@@ -107,7 +111,7 @@
     .btn-toggle{
   width:auto;
   display:inline-block;
-  background:#8e44ad;
+  background:#64748b;
   padding:10px 14px;
   margin-top:0;
   margin-bottom:12px;
@@ -124,11 +128,11 @@
     cursor: grabbing !important;
   }
   .item-compromisso.drag-over {
-    border-top: 2px dashed #1b4580 !important;
+    border-top: 2px dashed #4b5d3a !important;
   }
   .drag-handle {
     cursor: grab;
-    color: #a0b8d0;
+    color: #e5e7eb;
     font-size: 16px;
     padding: 0 6px 0 0;
     flex-shrink: 0;
@@ -144,12 +148,12 @@
     cursor: grabbing !important;
   }
   .grupo.drag-over-grupo {
-    border-top: 2.5px dashed #8e44ad !important;
+    border-top: 2.5px dashed #64748b !important;
   }
 
   /* ── Botão excluir grupo completo ── */
   .btn-excluir-grupo {
-    background: #c0392b;
+    background: #dc2626;
     color: white;
     border: none;
     border-radius: 8px;
@@ -162,7 +166,7 @@
     min-height: 0;
     transition: background 0.15s;
   }
-  .btn-excluir-grupo:hover { background: #a93226; }
+  .btn-excluir-grupo:hover { background: #b91c1c; }
 
   @media (max-width: 600px) {
     .btn-excluir-grupo {
@@ -172,6 +176,7 @@
     }
   }
   </style>
+  <link rel="stylesheet" href="gestao.css">
 </head>
 
 <style>
@@ -180,7 +185,7 @@
     position: fixed;
     top: 0; left: 0;
     width: 100%; height: 100%;
-    background: rgba(0,0,0,0.45);
+    background: rgba(15,23,42,0.45);
     justify-content: center;
     align-items: center;
     z-index: 9999;
@@ -193,7 +198,7 @@
     padding: 28px 24px;
     width: 90%;
     max-width: 360px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    box-shadow: 0 8px 32px rgba(15,23,42,0.18);
     animation: popAnim 0.25s ease;
   }
 
@@ -204,7 +209,7 @@
 
   .popup-mes h3 {
     font-size: 16px;
-    color: #1a2e4a;
+    color: #14162b;
     margin-bottom: 16px;
     text-align: center;
   }
@@ -217,13 +222,13 @@
   }
 
   .btn-mes {
-    background: #eaf0f8;
-    border: 1.5px solid #a0b8d0;
+    background: #ffffff;
+    border: 1.5px solid #e5e7eb;
     border-radius: 10px;
     padding: 10px 6px;
     font-size: 13px;
     font-weight: 700;
-    color: #1a2e4a;
+    color: #14162b;
     cursor: pointer;
     transition: 0.15s;
     text-align: center;
@@ -232,12 +237,12 @@
     min-height: 0;
   }
 
-  .btn-mes:hover { background: #d0e0f0; border-color: #1b4580; }
+  .btn-mes:hover { background: #e5e7eb; border-color: #4b5d3a; }
 
   .btn-mes.selecionado {
-    background: #1b4580;
+    background: #4b5d3a;
     color: white;
-    border-color: #1b4580;
+    border-color: #4b5d3a;
   }
 
   .btn-mes.outro-ano {
@@ -257,16 +262,16 @@
     border-radius: 10px;
   }
 
-  .btn-confirmar-mes { background: #1b4580; color: white; }
-  .btn-confirmar-mes:hover { background: #163b6d; }
-  .btn-cancelar-mes { background: #e0e0e0; color: #333; }
-  .btn-cancelar-mes:hover { background: #ccc; }
+  .btn-confirmar-mes { background: #4b5d3a; color: white; }
+  .btn-confirmar-mes:hover { background: #37452a; }
+  .btn-cancelar-mes { background: #e5e7eb; color: #14162b; }
+  .btn-cancelar-mes:hover { background: #e5e7eb; }
 
   .ano-label {
     text-align: center;
     font-size: 12px;
     font-weight: 700;
-    color: #7a9ec4;
+    color: #64748b;
     margin-bottom: 6px;
     margin-top: 4px;
     letter-spacing: 1px;
@@ -277,66 +282,66 @@
 <style>
   .popup-notif {
     display: none; position: fixed; top: 0; left: 0;
-    width: 100%; height: 100%; background: rgba(0,0,0,0.5);
+    width: 100%; height: 100%; background: rgba(15,23,42,0.5);
     justify-content: center; align-items: center; z-index: 99999; padding: 20px;
   }
   .popup-notif.aberto { display: flex; }
   .popup-notif .caixa {
     background: white; border-radius: 16px; padding: 24px 20px;
-    width: 100%; max-width: 420px; box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    width: 100%; max-width: 420px; box-shadow: 0 8px 32px rgba(15,23,42,0.18);
     animation: popAnim 0.25s ease; max-height: 90vh; overflow-y: auto;
   }
-  .popup-notif h3 { font-size: 16px; color: #1a2e4a; margin-bottom: 16px; text-align: center; }
+  .popup-notif h3 { font-size: 16px; color: #14162b; margin-bottom: 16px; text-align: center; }
   .popup-notif .campo-label {
-    font-size: 11px; font-weight: 700; color: #5a7a9a;
+    font-size: 11px; font-weight: 700; color: #6b7280;
     text-transform: uppercase; letter-spacing: 0.8px; display: block; margin-bottom: 6px;
   }
   .popup-notif input, .popup-notif textarea {
-    width: 100%; border: 1.5px solid #a0b8d0; border-radius: 10px;
+    width: 100%; border: 1.5px solid #e5e7eb; border-radius: 10px;
     padding: 10px 12px; font-size: 14px; font-family: inherit;
-    color: #1a2e4a; margin-bottom: 12px; outline: none; box-sizing: border-box;
+    color: #14162b; margin-bottom: 12px; outline: none; box-sizing: border-box;
   }
   .popup-notif textarea { min-height: 70px; resize: vertical; }
-  .popup-notif input:focus, .popup-notif textarea:focus { border-color: #1b4580; }
+  .popup-notif input:focus, .popup-notif textarea:focus { border-color: #4b5d3a; }
   .lista-dest {
     max-height: 200px; overflow-y: auto;
-    border: 1.5px solid #a0b8d0; border-radius: 10px;
-    margin-bottom: 12px; background: #f8fafd;
+    border: 1.5px solid #e5e7eb; border-radius: 10px;
+    margin-bottom: 12px; background: #f9fafb;
   }
   .dest-item {
     display: flex; align-items: center; gap: 10px;
-    padding: 9px 12px; border-bottom: 1px solid #eaf0f8; cursor: pointer;
+    padding: 9px 12px; border-bottom: 1px solid #ffffff; cursor: pointer;
   }
   .dest-item:last-child { border-bottom: none; }
-  .dest-item:hover { background: #eaf0f8; }
+  .dest-item:hover { background: #ffffff; }
   .dest-item input[type=checkbox] {
     width: 16px; height: 16px; cursor: pointer;
-    accent-color: #1b4580; margin: 0; display: inline; max-width: unset;
+    accent-color: #4b5d3a; margin: 0; display: inline; max-width: unset;
   }
-  .dest-nome { font-size: 13px; font-weight: 600; color: #1a2e4a; flex: 1; }
-  .dest-min { font-size: 11px; color: #7a9ec4; }
+  .dest-nome { font-size: 13px; font-weight: 600; color: #14162b; flex: 1; }
+  .dest-min { font-size: 11px; color: #64748b; }
   .acoes-dest {
     display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
   }
   .btn-sel-dest {
     padding: 5px 12px; font-size: 12px; border-radius: 8px;
-    background: #eaf0f8; color: #1a2e4a; border: 1px solid #a0b8d0;
+    background: #ffffff; color: #14162b; border: 1px solid #e5e7eb;
     cursor: pointer; width: auto; margin: 0;
   }
-  .btn-sel-dest:hover { background: #d0e0f0; }
+  .btn-sel-dest:hover { background: #e5e7eb; }
   .popup-notif .acoes { display: flex; gap: 10px; margin-top: 4px; }
   .popup-notif .acoes button { flex: 1; margin-top: 0; padding: 12px; font-size: 14px; border-radius: 10px; }
-  .btn-enviar-notif { background: #e67e22 !important; color: white !important; }
-  .btn-cancelar-notif { background: #e0e0e0 !important; color: #333 !important; }
+  .btn-enviar-notif { background: #4b5d3a !important; color: white !important; }
+  .btn-cancelar-notif { background: #e5e7eb !important; color: #14162b !important; }
   .badge-count-dest {
-    background: #1b4580; color: white; font-size: 11px; font-weight: 700;
+    background: #4b5d3a; color: white; font-size: 11px; font-weight: 700;
     padding: 2px 8px; border-radius: 20px; margin-left: 6px;
   }
 </style>
 
 <div id="popup-notif-comp" class="popup-notif">
   <div class="caixa">
-    <h3>📣 Enviar Notificação</h3>
+    <h3>Enviar Notificação</h3>
     <label class="campo-label">Título</label>
     <input type="text" id="notif-comp-titulo" maxlength="80" value="📅 Novas datas disponíveis!">
     <label class="campo-label">Mensagem</label>
@@ -345,17 +350,17 @@
       Destinatários <span class="badge-count-dest" id="count-dest">0</span>
     </label>
     <div class="acoes-dest">
-      <button class="btn-sel-dest" onclick="selecionarTodosDest()">✅ Todos</button>
-      <button class="btn-sel-dest" onclick="deselecionarTodosDest()">☐ Nenhum</button>
-      <button class="btn-sel-dest" onclick="selecionarMinDest('Música Geral')">🎵 Música Geral</button>
-      <button class="btn-sel-dest" onclick="selecionarMinDest('Geral Eventos')">🎙️ Geral Eventos</button>
+      <button class="btn-sel-dest" onclick="selecionarTodosDest()">Todos</button>
+      <button class="btn-sel-dest" onclick="deselecionarTodosDest()">Nenhum</button>
+      <button class="btn-sel-dest" onclick="selecionarMinDest('Música Geral')">Música Geral</button>
+      <button class="btn-sel-dest" onclick="selecionarMinDest('Geral Eventos')">Geral Eventos</button>
     </div>
     <div class="lista-dest" id="lista-dest-notif">
-      <div style="padding:14px;text-align:center;color:#7a9ec4;font-size:13px;">Carregando...</div>
+      <div style="padding:14px;text-align:center;color:#64748b;font-size:13px;">Carregando...</div>
     </div>
     <div class="acoes">
       <button class="btn-cancelar-notif" onclick="fecharPopupNotifComp()">Cancelar</button>
-      <button class="btn-enviar-notif" onclick="confirmarNotifComp()">Enviar 📣</button>
+      <button class="btn-enviar-notif" onclick="confirmarNotifComp()">Enviar </button>
     </div>
   </div>
 </div>
@@ -363,7 +368,7 @@
 <!-- POPUP SELEÇÃO DE MÊS -->
 <div id="popup-mes-ref" class="popup-mes">
   <div class="caixa">
-    <h3>📅 Para qual mês são esses compromissos?</h3>
+    <h3>Para qual mês são esses compromissos?</h3>
     <div id="grade-meses-popup" class="grade-meses"></div>
     <div class="popup-mes-acoes">
       <button class="btn-cancelar-mes" onclick="fecharPopupMes()">Cancelar</button>
@@ -375,63 +380,54 @@
 <body class="admin-page compromissos-page" onload="iniciarCompromissos(); atualizarBotaoRespostas()">
 
   <div class="admin-box">
+    <button class="btn-voltar" onclick="history.length > 1 ? history.back() : (location.href = 'dashboard.html')">← Voltar</button>
     <h2>Compromissos do Mês</h2>
 
-    <button class="btn-voltar" onclick="voltarPagina()">← Voltar</button>
-    <button 
-  id="btn-respostas"
-  onclick="toggleRespostas()" 
-  style="
-    width:auto;
-    display:inline-block;
-    padding:6px 10px;
-    margin-top:0;
-    margin-bottom:12px;
-    font-size:12px;
-    border-radius:8px;
-    border:none;
-    color:white;
-    cursor:pointer;
-  "
->
-  Carregando...
-</button>
-</button>
-    <div class="filtro-topo" style="display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; justify-content:center;">
-      <select id="filtro-mes" onchange="carregarCompromissos()" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #ccc; font-size:13px;">
-        <option value="todos">Todos os meses</option>
-      </select>
-      <button onclick="abrirPopupNotif()" style="width:auto; padding:0 14px; height:36px; margin-top:0; background:#e67e22; font-size:13px;">📣 Notificar</button>
+    <div class="comp-barra">
+      <button id="btn-respostas" class="btn-switch off" onclick="toggleRespostas()" aria-pressed="false" title="Ativar ou desativar o envio de respostas">
+        <span class="sw-trk"><span class="sw-knob"></span></span>
+        <span class="sw-txt">Carregando...</span>
+      </button>
+
+      <div class="comp-filtros">
+        <select id="filtro-mes" class="comp-select" onchange="carregarCompromissos()">
+          <option value="todos">Todos os meses</option>
+        </select>
+        <button class="btn-comp-sec" onclick="abrirPopupNotif()">Notificar</button>
+      </div>
     </div>
 
-    <!-- EDITOR COM FORMATAÇÃO -->
-    <div style="border:1.5px solid #a0b8d0;border-radius:10px;overflow:hidden;margin-bottom:12px;background:white;">
-      <textarea id="entrada" placeholder="Digite os compromissos...
+    <section class="comp-card">
+      <header class="comp-card-cab">
+        <span>Cadastrar compromissos</span>
+        <small>ENTER separa cada compromisso · # cria um grupo</small>
+      </header>
 
-Use ENTER para separar
-Use # para criar grupos
+      <textarea id="entrada" class="comp-texto" placeholder="Digite os compromissos...
 
 Exemplo:
 # MISSAS DOMINICAIS
 DIA 3 - MISSA
-DIA 10 - MISSA" style="border:none;border-radius:0;margin:0;width:100%;resize:vertical;min-height:140px;padding:12px 14px;font-size:14px;outline:none;font-family:inherit;box-sizing:border-box;"></textarea>
-      <!-- Barra discreta embaixo -->
-      <div style="display:flex;align-items:center;gap:4px;padding:5px 10px;background:#f8fafd;border-top:1px solid #e0eaf4;">
-        <button onclick="formatarTexto('bold')" title="Negrito" style="width:28px;height:26px;padding:0;margin:0;font-size:13px;font-weight:700;background:none;border:none;border-radius:4px;cursor:pointer;color:#5a7a9a;"><b>B</b></button>
-        <button onclick="formatarTexto('italic')" title="Itálico" style="width:28px;height:26px;padding:0;margin:0;font-size:13px;background:none;border:none;border-radius:4px;cursor:pointer;color:#5a7a9a;"><i>I</i></button>
-        <button onclick="formatarTexto('underline')" title="Sublinhado" style="width:28px;height:26px;padding:0;margin:0;font-size:13px;background:none;border:none;border-radius:4px;cursor:pointer;color:#5a7a9a;"><u>U</u></button>
-        <div style="width:1px;height:16px;background:#c4d4e8;margin:0 4px;"></div>
-        <button onclick="formatarTexto('uppercase')" title="MAIÚSCULAS" style="width:32px;height:26px;padding:0;margin:0;font-size:10px;font-weight:700;background:none;border:none;border-radius:4px;cursor:pointer;color:#5a7a9a;letter-spacing:0.5px;">AA</button>
-        <div style="width:1px;height:16px;background:#c4d4e8;margin:0 4px;"></div>
-        <button onclick="formatarTexto('clear')" title="Limpar formatação" style="width:28px;height:26px;padding:0;margin:0;font-size:14px;background:none;border:none;border-radius:4px;cursor:pointer;color:#5a7a9a;">✕</button>
-      </div>
-    </div>
+DIA 10 - MISSA"></textarea>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <button onclick="abrirPopupMes()" style="flex:1;min-width:0;margin:0;padding:10px 8px;font-size:13px;">Cadastrar</button>
-      <button onclick="limparTudo()" style="flex:1;min-width:0;margin:0;padding:10px 8px;font-size:13px;background:#7f8c8d;">Limpar Tudo</button>
-      <button onclick="excluirSelecionados()" style="flex:1;min-width:0;margin:0;padding:10px 8px;font-size:13px;background:#c0392b;">Excluir Selecionados</button>
-    </div>
+      <div class="comp-editor-barra">
+        <button class="comp-fmt" onclick="formatarTexto('bold')" title="Negrito"><b>B</b></button>
+        <button class="comp-fmt" onclick="formatarTexto('italic')" title="Itálico"><i>I</i></button>
+        <button class="comp-fmt" onclick="formatarTexto('underline')" title="Sublinhado"><u>U</u></button>
+        <span class="comp-fmt-sep"></span>
+        <button class="comp-fmt comp-fmt-texto" onclick="formatarTexto('uppercase')" title="Maiúsculas">AA</button>
+        <span class="comp-fmt-sep"></span>
+        <button class="comp-fmt" onclick="formatarTexto('clear')" title="Limpar formatação">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M3 20h7M14.5 4.5l5 5L10 19H5v-5z"/></svg>
+        </button>
+      </div>
+
+      <div class="comp-acoes">
+        <button class="btn-comp-pri" onclick="abrirPopupMes()">Cadastrar</button>
+        <button class="btn-comp-sec" onclick="limparTudo()">Limpar tudo</button>
+        <button class="btn-comp-perigo" onclick="excluirSelecionados()">Excluir selecionados</button>
+      </div>
+    </section>
 
     <div id="lista-compromissos"></div>
   </div>
@@ -465,7 +461,7 @@ DIA 10 - MISSA" style="border:none;border-radius:0;margin:0;width:100%;resize:ve
       }
     });
   </script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 
   <script>
     // ── DRAG & DROP GRUPOS E ITENS ──
@@ -648,13 +644,6 @@ DIA 10 - MISSA" style="border:none;border-radius:0;margin:0;width:100%;resize:ve
       _dragInitialized = false; // Reseta para re-registrar listeners na nova lista
       await _origCarregarComp?.(...args);
 
-      // Remove texto dos botões, deixa só ícones
-      document.querySelectorAll('#lista-compromissos .btn-editar-item').forEach(b => b.textContent = '✏️');
-      document.querySelectorAll('#lista-compromissos .btn-excluir-item').forEach(b => b.textContent = '🗑️');
-      document.querySelectorAll('#lista-compromissos .btn-editar-grupo').forEach(b => b.textContent = '✏️');
-      document.querySelectorAll('#lista-compromissos .btn-adicionar-item').forEach(b => b.textContent = '➕');
-      document.querySelectorAll('#lista-compromissos .btn-excluir-grupo').forEach(b => b.textContent = '🗑️');
-
       // Adiciona handle nos grupos (draggable ativado só via mousedown)
       document.querySelectorAll('#lista-compromissos .grupo').forEach(g => {
         if (!g.querySelector('.drag-handle-grupo')) {
@@ -662,7 +651,6 @@ DIA 10 - MISSA" style="border:none;border-radius:0;margin:0;width:100%;resize:ve
           handle.className = 'drag-handle-grupo';
           handle.title = 'Arrastar grupo';
           handle.textContent = '⠿';
-          handle.style.cssText = 'cursor:grab;color:#a0b8d0;font-size:18px;padding:0 8px 0 0;flex-shrink:0;user-select:none;';
           const tituloLinha = g.querySelector('.linha-grupo-titulo');
           if (tituloLinha) tituloLinha.insertBefore(handle, tituloLinha.firstChild);
         }
@@ -675,7 +663,6 @@ DIA 10 - MISSA" style="border:none;border-radius:0;margin:0;width:100%;resize:ve
           handle.className = 'drag-handle';
           handle.title = 'Arrastar item';
           handle.textContent = '⠿';
-          handle.style.cssText = 'cursor:grab;color:#a0b8d0;font-size:16px;padding:0 6px 0 0;flex-shrink:0;user-select:none;';
           item.insertBefore(handle, item.firstChild);
         }
       });

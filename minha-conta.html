@@ -1,22 +1,27 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minha Conta</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
   <style>
-    .secao-wrap { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.10); margin-top: 10px; }
-    .secao-header { background: #7a9ec4; padding: 12px 16px; }
-    .secao-header h3 { color: #1a2e4a; font-size: 14px; margin: 0; font-weight: 700; }
-    .secao-body { background: #cfd8e8; padding: 16px; }
+    .secao-wrap { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,0.10); margin-top: 10px; }
+    .secao-header { background: #64748b; padding: 12px 16px; }
+    .secao-header h3 { color: #14162b; font-size: 14px; margin: 0; font-weight: 700; }
+    .secao-body { background: #f3f4f6; padding: 16px; }
     .secao-body input {
       width: 100%; max-width: 100%; padding: 10px; border-radius: 8px;
-      border: 1px solid #a0b8d0; background: rgba(255,255,255,0.8);
-      margin-bottom: 10px; display: block; color: #1a2e4a; font-size: 14px;
+      border: 1px solid #e5e7eb; background: rgba(255,255,255,0.8);
+      margin-bottom: 10px; display: block; color: #14162b; font-size: 14px;
     }
   </style>
+  <link rel="stylesheet" href="gestao.css">
 </head>
 <body class="admin-page">
   <div class="admin-box">
@@ -24,7 +29,7 @@
     <button class="btn-voltar" onclick="voltarPagina()">← Voltar</button>
 
     <div class="secao-wrap">
-      <div class="secao-header"><h3>🔑 Seus dados</h3></div>
+      <div class="secao-header"><h3>Seus dados</h3></div>
       <div class="secao-body">
         <input type="text" id="meu-nome" placeholder="Seu nome">
         <input type="password" id="minha-senha" placeholder="Nova senha (deixe em branco para não alterar)">

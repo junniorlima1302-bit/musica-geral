@@ -1,157 +1,84 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coral Shalom</title>
+  <title>Coral Shalom — Música Geral</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #e8f0fa 0%, #c5d8f0 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 30px 20px;
-      font-family: 'Nunito', sans-serif;
-    }
-
-    .topo { text-align: center; margin-bottom: 32px; }
-    .topo h1 { font-size: 24px; font-weight: 800; color: #1a2e4a; letter-spacing: 0.5px; }
-    .topo p { font-size: 13px; color: #5a7a9a; margin-top: 6px; font-weight: 600; }
-
-    .grade {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      width: 100%;
-      max-width: 520px;
-    }
-
-    .bloco {
-      background: white;
-      border: 1.5px solid #a0b8d0;
-      border-radius: 16px;
-      padding: 22px 14px 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-decoration: none;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.08);
-    }
-    .bloco:hover { background: #eaf0f8; border-color: #1b4580; transform: translateY(-3px); box-shadow: 0 6px 18px rgba(27,69,128,0.15); }
-    .bloco:active { transform: translateY(0px); }
-    .bloco .icone { font-size: 36px; line-height: 1; }
-    .bloco .label { font-size: 13px; font-weight: 800; color: #1a2e4a; text-align: center; line-height: 1.3; }
-
-    .rodape { margin-top: 28px; text-align: center; }
-    .btn-voltar-hub {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 12px 28px; background: white; border: 1.5px solid #a0b8d0;
-      border-radius: 30px; color: #1a2e4a; font-size: 14px; font-weight: 700;
-      font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.08);
-    }
-    .btn-voltar-hub:hover { background: #eaf0f8; border-color: #1b4580; color: #1b4580; }
-
-    @media (max-width: 600px) {
-      body { padding: 32px 16px; }
-      .topo h1 { font-size: 20px; }
-      .topo { margin-bottom: 24px; }
-      .grade { gap: 12px; max-width: 100%; }
-      .bloco { padding: 20px 10px 16px; border-radius: 14px; }
-      .bloco .icone { font-size: 34px; }
-      .bloco .label { font-size: 12px; }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="pub">
 
-  <div class="topo">
-    <h1>CORAL SHALOM FORTALEZA</h1>
-    <p>MINISTÉRIO DE MÚSICA GERAL</p>
-  </div>
+  <header class="appbar" id="appbar">
+    <button class="appbar-btn" onclick="window.location.href='index.html'" aria-label="Voltar">
+      <svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="appbar-titulo">Coral Shalom</h2>
+    <span></span>
+  </header>
 
-  <div class="grade">
-    <a class="bloco" onclick="irPara('coral-escala.html')">
-      <div class="icone">📋</div>
-      <div class="label">Escala</div>
-    </a>
-
-    <a class="bloco" onclick="abrirRepertorio()">
-      <div class="icone">🎼</div>
-      <div class="label">Repertórios Semana Santa</div>
-    </a>
-
-    <a class="bloco" onclick="irPara('audios.html')">
-      <div class="icone">📚</div>
-      <div class="label">Material para Estudo</div>
-    </a>
-  </div>
-
-  <!-- IFRAME REPERTÓRIO -->
-  <div id="iframe-wrap" style="display:none;position:fixed;inset:0;flex-direction:column;background:#f0f2f5;z-index:999;">
-    <div style="display:flex;align-items:center;padding:10px 16px;background:white;box-shadow:0 2px 6px rgba(0,0,0,0.08);gap:12px;flex-shrink:0;">
-      <button onclick="fecharRepertorio()" style="width:auto;padding:6px 14px;margin:0;font-size:13px;border-radius:8px;background:none;color:#1b4580;border:none;cursor:pointer;font-weight:600;">← Voltar</button>
-      <h2 style="color:#1b4580;font-size:15px;flex:1;text-align:center;margin:0;font-weight:700;">Repertórios Semana Santa</h2>
-      <div style="width:80px"></div>
+  <main class="pagina">
+    <div class="pagina-cabecalho">
+      <p class="eyebrow">Ministério de Música Geral</p>
+      <h1>Coral Shalom Fortaleza</h1>
+      <p>Escala, repertórios e material de estudo do coral.</p>
     </div>
-    <div style="flex:1;overflow:hidden;background:white;position:relative;">
-      <div id="iframe-loading" style="position:absolute;inset:0;background:linear-gradient(135deg,#e8f0fa 0%,#c5d8f0 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;transition:opacity 0.4s ease;">
-        <div style="width:38px;height:38px;border:3px solid #c4d4e8;border-top-color:#1b4580;border-radius:50%;animation:spin 0.7s linear infinite;"></div>
-        <p style="font-size:14px;font-weight:600;color:#3a5272;">Carregando repertório...</p>
-      </div>
-      <iframe id="iframe-rep" src="" class="iframe-rep-coral"
-        onload="document.getElementById('iframe-loading').style.opacity='0';document.getElementById('iframe-loading').style.pointerEvents='none';">
-      </iframe>
-    </div>
-  </div>
-  <style>
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .iframe-rep-coral {
-      width: 108%; height: calc(108% + 30px);
-      border: none; margin-top: -30px;
-      transform: scale(0.93);
-      transform-origin: top left;
-    }
-    @media (max-width: 768px) {
-      .iframe-rep-coral {
-        min-width: unset;
-        width: 160%;
-        height: 160%;
-        transform: scale(0.62);
-        transform-origin: top left;
-        margin-top: -15px;
-      }
-    }
-  </style>
 
-  <div class="rodape">
-    <button class="btn-voltar-hub" onclick="window.location.href='index.html'">← Voltar</button>
-  </div>
+    <div class="lista">
+      <a class="item" onclick="irPara('coral-escala.html')">
+        <span class="tile">
+          <svg class="ui-icon" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/></svg>
+        </span>
+        <span class="item-texto">
+          <span class="titulo">Escala</span>
+          <span class="sub">Quem canta em cada celebração</span>
+        </span>
+        <span class="chev"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+
+      <a class="item" onclick="abrirRepertorio()">
+        <span class="tile ouro">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+        </span>
+        <span class="item-texto">
+          <span class="titulo">Repertórios Semana Santa</span>
+          <span class="sub">Músicas de cada celebração</span>
+        </span>
+        <span class="chev"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+
+      <a class="item" onclick="irPara('audios.html')">
+        <span class="tile neutro">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>
+        </span>
+        <span class="item-texto">
+          <span class="titulo">Material para Estudo</span>
+          <span class="sub">Áudios e guias por naipe</span>
+        </span>
+        <span class="chev"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </div>
+  </main>
 
   <script>
     function abrirRepertorio() {
-      document.getElementById('iframe-loading').style.opacity = '1';
-      document.getElementById('iframe-loading').style.pointerEvents = 'auto';
-      document.getElementById('iframe-rep').src = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQecXIRozekwDMq7KIDGhRF0yOnKY3rZqqQZI3JZzVjYy5_f4k0I7qvXdSfNqc1cCKuZmmHjaLMFBOX/pubhtml?gid=1890091763&single=true';
-      document.getElementById('iframe-wrap').style.display = 'flex';
+      const q = new URLSearchParams({
+        u: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQecXIRozekwDMq7KIDGhRF0yOnKY3rZqqQZI3JZzVjYy5_f4k0I7qvXdSfNqc1cCKuZmmHjaLMFBOX/pubhtml?gid=1890091763&single=true',
+        t: 'Repertórios Semana Santa',
+        b: 'coral.html'
+      });
+      window.location.href = 'visualizador.html?' + q.toString();
     }
-    function fecharRepertorio() {
-      document.getElementById('iframe-wrap').style.display = 'none';
-      document.getElementById('iframe-rep').src = '';
-    }
+    window.addEventListener('scroll', () => {
+      document.getElementById('appbar').classList.toggle('rolado', window.scrollY > 8);
+    }, { passive: true });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
   <script src="supabase.js"></script>

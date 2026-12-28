@@ -1,0 +1,7 @@
+{
+  "name": "musica-geral",
+  "private": true,
+  "engines": {
+    "node": "26.x"
+  }
+}

@@ -30,6 +30,22 @@ async function obterMesRefAtivo() {
   return _mesRefCache;
 }
 
+// Lista os meses disponíveis sem depender do limite de linhas do Supabase
+// (cada consulta devolve no máximo 1000 linhas; respostas antigas podiam esconder dezembro).
+// Junta os meses dos compromissos com o mês mais recente das respostas, do mais novo para o mais antigo.
+async function listarMesesRef() {
+  const [{ data: comp }, { data: respMaisRecente }] = await Promise.all([
+    supabase.from("compromissos").select("mes_ref").not("mes_ref", "is", null),
+    supabase.from("disponibilidades").select("mes_ref").not("mes_ref", "is", null)
+      .order("mes_ref", { ascending: false }).limit(1)
+  ]);
+  const meses = new Set([
+    ...(comp || []).map(d => d.mes_ref),
+    ...(respMaisRecente || []).map(d => d.mes_ref)
+  ].filter(Boolean));
+  return [...meses].sort().reverse();
+}
+
 function invalidarCacheMesRef() {
   _mesRefCache = undefined;
 }
@@ -116,6 +132,10 @@ async function carregarDisponibilidades() {
   const lista = document.getElementById("lista-disponibilidade");
   if (!lista) return;
 
+  // Música Geral marca o que NÃO pode; Geral Eventos marca o que PODE
+  const ministerioAtual = localStorage.getItem("ministerio") || "";
+  lista.classList.toggle("modo-marca-pode", !ministerioAtual.includes("Música"));
+
   mostrarLoading("lista-disponibilidade", "Buscando compromissos...");
 
   // 🔥 busca apenas compromissos do mês ativo (usa cache)
@@ -134,7 +154,7 @@ async function carregarDisponibilidades() {
 
   if (error) {
     console.error(error);
-    lista.innerHTML = `<p style="color:#c0392b;text-align:center;padding:20px;">Erro ao carregar. Tente novamente.</p>`;
+    lista.innerHTML = `<p style="color:#dc2626;text-align:center;padding:20px;">Erro ao carregar. Tente novamente.</p>`;
     return;
   }
 
@@ -151,39 +171,57 @@ async function carregarDisponibilidades() {
     grupos[item.nome].push({ id: item.id, turno: item.turno });
   });
 
+  const escHtmlPub = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const MESES_ABREV = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+
   ordemDisp.forEach(nome => {
+
+    const total = grupos[nome].length;
 
     const divGrupo = document.createElement("div");
     divGrupo.className = "grupo";
-
-    const titulo = document.createElement("h3");
-    titulo.innerText = nome;
+    divGrupo.innerHTML = `
+      <div class="grupo-cab">
+        <h3>${escHtmlPub(nome)}</h3>
+        <span>${total} data${total === 1 ? "" : "s"}</span>
+      </div>`;
 
     const container = document.createElement("div");
     container.className = "botoes";
-    // Grupo com 1 único evento ocupa linha inteira
-    if (grupos[nome].length === 1) {
-      container.style.gridTemplateColumns = "1fr";
-    }
 
     grupos[nome].forEach(item => {
 
-      const btn = document.createElement("button");
-      btn.innerHTML = item.turno;
-      btn.className = "btn-disponibilidade";
-      if (grupos[nome].length === 1) {
-        btn.style.gridColumn = "1 / -1";
-      }
+      // "DIA 06/12 - DOM - MISSA SH DA PAZ 18H" → dia, mês, dia da semana e descrição
+      const texto = String(item.turno || "");
+      const m = texto.match(/(\d{1,2})\/(\d{1,2})/);
+      const partes = texto.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean);
+      const dia = (partes.find(p => /^(DOM|SEG|TER|QUA|QUI|SEX|S[ÁA]B)\.?$/i.test(p)) || "").toUpperCase().replace(".", "");
+      const desc = partes.filter(p => !/\d{1,2}\/\d{1,2}/.test(p) && p.toUpperCase() !== dia).join(" · ") || texto;
+      const mesIdx = m ? parseInt(m[2], 10) - 1 : -1;
+      const mes = mesIdx >= 0 && mesIdx < 12 ? MESES_ABREV[mesIdx] : "";
 
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-disponibilidade";
+      btn.setAttribute("aria-pressed", "false");
       btn.dataset.valor = `${nome} | ${item.turno}`;
       btn.dataset.compromissoId = item.id;
+      btn.innerHTML = `
+        ${m ? `<span class="d-data"><span class="dd">${m[1].padStart(2, "0")}</span><span class="mm">${mes}</span></span>` : ""}
+        <span class="d-info">
+          ${dia ? `<span class="d-dia">${escHtmlPub(dia)}</span>` : ""}
+          <span class="d-desc">${escHtmlPub(desc)}</span>
+        </span>
+        <span class="d-sw"><span class="d-sw-txt"></span><span class="d-trk"></span></span>`;
 
-      btn.onclick = () => btn.classList.toggle("ativo");
+      btn.onclick = () => {
+        btn.classList.toggle("ativo");
+        btn.setAttribute("aria-pressed", btn.classList.contains("ativo") ? "true" : "false");
+      };
 
       container.appendChild(btn);
     });
 
-    divGrupo.appendChild(titulo);
     divGrupo.appendChild(container);
     lista.appendChild(divGrupo);
   });
@@ -217,8 +255,7 @@ async function enviarDisponibilidade(){
   let buscaExistente = supabase
     .from("disponibilidades")
     .select("*")
-    .eq("nome_pessoa", nome)
-    .eq("ministerio", ministerio);
+    .eq("nome_pessoa", nome);
 
   if (mesRef) {
     buscaExistente = buscaExistente.eq("mes_ref", mesRef);
@@ -306,11 +343,12 @@ if (ministerio === "Música Geral") {
   });
 
   // 🔥 remove respostas anteriores somente do mês de referência correto
+  // (por nome + mês — sem depender do ministério gravado, senão respostas
+  //  antigas com o ministério escrito diferente ficavam misturadas com as novas)
   let deleteQuery = supabase
     .from("disponibilidades")
     .delete()
-    .eq("nome_pessoa", nome)
-    .eq("ministerio", ministerio);
+    .eq("nome_pessoa", nome);
 
   if (mesRef) {
     deleteQuery = deleteQuery.eq("mes_ref", mesRef);
@@ -347,6 +385,10 @@ if (ministerio === "Música Geral") {
 //////////////////////////////////////////////////////
 // COMPROMISSOS
 //////////////////////////////////////////////////////
+
+const ICONE_LAPIS = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const ICONE_LIXEIRA = '<svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+const ICONE_MAIS = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 
 async function carregarCompromissos() {
 
@@ -394,10 +436,11 @@ async function carregarCompromissos() {
 
     const acoesGrupo = document.createElement("div");
     acoesGrupo.className = "acoes-grupo";
+    const nomeJs = nome.replace(/'/g, "\\'");
     acoesGrupo.innerHTML = `
-      <button class="btn-editar-grupo" onclick="editarGrupo('${nome.replace(/'/g, "\\'")}')">✏️ Renomear</button>
-      <button class="btn-adicionar-item" onclick="adicionarItemGrupo('${nome.replace(/'/g, "\\'")}')">➕ Adicionar</button>
-      <button class="btn-excluir-grupo" onclick="excluirGrupoCompleto('${nome.replace(/'/g, "\\'")}')">🗑️ Excluir Grupo</button>
+      <button class="btn-editar-grupo" title="Renomear grupo" onclick="editarGrupo('${nomeJs}')">${ICONE_LAPIS}<span class="lbl">Renomear</span></button>
+      <button class="btn-adicionar-item" title="Adicionar item ao grupo" onclick="adicionarItemGrupo('${nomeJs}')">${ICONE_MAIS}<span class="lbl">Adicionar</span></button>
+      <button class="btn-excluir-grupo" title="Excluir grupo inteiro" onclick="excluirGrupoCompleto('${nomeJs}')">${ICONE_LIXEIRA}<span class="lbl">Excluir grupo</span></button>
     `;
 
     // Handle de arrastar grupo
@@ -425,8 +468,8 @@ async function carregarCompromissos() {
           <span class="texto-turno" id="texto-${item.id}">${item.turno}</span>
         </label>
         <div class="acoes-item">
-          <button class="btn-editar-item" onclick="editarCompromisso('${item.id}', '${item.turno.replace(/'/g, "\\'")}')">✏️ Editar</button>
-          <button class="btn-excluir-item" onclick="excluirCompromissoUnico('${item.id}')">🗑️ Excluir</button>
+          <button class="btn-editar-item" title="Editar" aria-label="Editar" onclick="editarCompromisso('${item.id}', '${item.turno.replace(/'/g, "\\'")}')">${ICONE_LAPIS}</button>
+          <button class="btn-excluir-item" title="Excluir" aria-label="Excluir" onclick="excluirCompromissoUnico('${item.id}')">${ICONE_LIXEIRA}</button>
         </div>
       `;
       container.appendChild(div);
@@ -442,7 +485,7 @@ async function carregarCompromissos() {
 }
 
 async function editarGrupo(nomeAtual) {
-  const novoNome = prompt("Renomear grupo:", nomeAtual);
+  const novoNome = await dlgPerguntar("Renomear grupo:", nomeAtual);
   if (!novoNome || novoNome.trim() === nomeAtual) return;
 
   const { error } = await supabase
@@ -455,7 +498,7 @@ async function editarGrupo(nomeAtual) {
 }
 
 async function adicionarItemGrupo(nomeGrupo) {
-  const novoTurno = prompt(`Adicionar item ao grupo "${nomeGrupo}":`);
+  const novoTurno = await dlgPerguntar(`Adicionar item ao grupo "${nomeGrupo}":`);
   if (!novoTurno || !novoTurno.trim()) return;
 
   const mesRef = document.getElementById("filtro-mes")?.value || obterMesAtual();
@@ -467,6 +510,7 @@ async function adicionarItemGrupo(nomeGrupo) {
   if (error) { alert("Erro ao adicionar item."); return; }
   invalidarCacheMesRef();
   carregarCompromissos();
+  if (/^\d{4}-\d{2}$/.test(mesRef)) await avisarDatas(mesRef, [novoTurno.trim()]);
 }
 
 function obterMesAtual() {
@@ -595,7 +639,7 @@ async function confirmarPopupMes() {
 //////////////////////////////////////////////////////
 
 async function editarCompromisso(id, textoAtual) {
-  const novoTexto = prompt("Editar compromisso:", textoAtual);
+  const novoTexto = await dlgPerguntar("Editar compromisso:", textoAtual);
   if (!novoTexto || novoTexto.trim() === textoAtual.trim()) return;
 
   const { error } = await supabase
@@ -617,7 +661,7 @@ async function editarCompromisso(id, textoAtual) {
 //////////////////////////////////////////////////////
 
 async function excluirCompromissoUnico(id) {
-  const confirmar = confirm("Excluir este compromisso?");
+  const confirmar = await dlgConfirmar("Excluir este compromisso?");
   if (!confirmar) return;
 
   const { error } = await supabase
@@ -639,7 +683,7 @@ async function excluirCompromissoUnico(id) {
 //////////////////////////////////////////////////////
 
 async function excluirGrupoCompleto(nomeGrupo) {
-  const confirmar = confirm(`Excluir o grupo "${nomeGrupo}" e todos os seus itens?`);
+  const confirmar = await dlgConfirmar(`Excluir o grupo "${nomeGrupo}" e todos os seus itens?`);
   if (!confirmar) return;
 
   const mesSelecionado = document.getElementById("filtro-mes")?.value || "todos";
@@ -790,7 +834,7 @@ async function excluirSelecionados() {
     return;
   }
 
-  const confirmar = confirm(`Excluir ${checkboxes.length} compromisso(s) selecionado(s)?`);
+  const confirmar = await dlgConfirmar(`Excluir ${checkboxes.length} compromisso(s) selecionado(s)?`);
   if (!confirmar) return;
 
   const ids = Array.from(checkboxes).map(cb => cb.value);
@@ -814,7 +858,7 @@ async function excluirSelecionados() {
 //////////////////////////////////////////////////////
 
 async function limparTudo() {
-  const confirmar = confirm("Tem certeza que deseja apagar TODOS os compromissos? Essa ação não pode ser desfeita.");
+  const confirmar = await dlgConfirmar("Tem certeza que deseja apagar TODOS os compromissos? Essa ação não pode ser desfeita.");
   if (!confirmar) return;
 
   const { error } = await supabase
@@ -863,6 +907,9 @@ async function cadastrarTudo(mesRef) {
     }
   });
 
+  // o mês já tinha compromissos? então o aviso é o de "novo compromisso"
+  const { count } = await supabase.from("compromissos").select("id", { count: "exact", head: true }).eq("mes_ref", mesRef);
+
   const { error } = await supabase.from("compromissos").insert(dados);
 
   if (error) { console.error(error); alert("Erro ao cadastrar."); return; }
@@ -870,6 +917,31 @@ async function cadastrarTudo(mesRef) {
   invalidarCacheMesRef();
   document.getElementById("entrada").value = "";
   carregarCompromissos();
+  await avisarDatas(mesRef, count ? dados.map(d => d.turno) : null);
+}
+
+// manda mg_datas (ou mg_novo_compromisso) para MEMBROS ATIVOS (o servidor confere e não repete no mesmo mês)
+async function avisarDatas(mesRef, novos) {
+  const chamar = async (confirmar) => {
+    const { data } = await supabase.auth.getSession();
+    const r = await fetch("/api/whatsapp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (data.session ? data.session.access_token : "") },
+      body: JSON.stringify({ acao: "aviso_datas", mes_ref: mesRef, confirmar, novos })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || "Erro " + r.status);
+    return j;
+  };
+  try {
+    const previa = await chamar(false);
+    if (!previa.pode) return alert("Compromissos salvos. WhatsApp não enviado: " + previa.motivo);
+    if (!await dlgConfirmar(`Compromissos salvos.\n\nEnviar agora o aviso ${novos ? "de novo compromisso" : "das datas"} para ${previa.total} pessoa(s) no WhatsApp?`)) return;
+    const r = await chamar(true);
+    alert(!r.pode ? r.motivo : r.restam ? "Envio em andamento. O restante sai em alguns minutos." : `Aviso enviado para ${r.enviadas} de ${r.total}.`);
+  } catch (e) {
+    alert("Compromissos salvos, mas o WhatsApp falhou: " + e.message);
+  }
 }
 
 //////////////////////////////////////////////////////
@@ -887,7 +959,7 @@ async function resetarMes() {
   const [ano, m] = mesSelecionado.split("-");
   const label = new Date(ano, m - 1).toLocaleString("pt-BR", { month: "long", year: "numeric" });
 
-  const confirmar = confirm(
+  const confirmar = await dlgConfirmar(
     `Isso vai apagar TODOS os compromissos e disponibilidades de ${label}.\n\nTem certeza?`
   );
   if (!confirmar) return;
@@ -939,13 +1011,26 @@ async function fazerLogout() {
 // LOGIN
 //////////////////////////////////////////////////////
 
+// Logins da coordenação: nome@musicageral.com (domínio só para login, sem caixa de e-mail).
+// Aceita digitar só o nome: "junior" → "junior@musicageral.com".
+const DOMINIO_LOGIN = "musicageral.com";
+function normalizarLogin(valor) {
+  let v = String(valor || "").trim().toLowerCase();
+  if (!v) return "";
+  if (!v.includes("@")) {
+    v = v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._-]/g, "");
+    v = v + "@" + DOMINIO_LOGIN;
+  }
+  return v;
+}
+
 async function fazerLogin() {
 
-  const email = document.getElementById("email")?.value;
+  const email = normalizarLogin(document.getElementById("email")?.value);
   const senha = document.getElementById("senha")?.value;
 
   if (!email || !senha) {
-    alert("Preencha email e senha.");
+    alert("Preencha usuário e senha.");
     return;
   }
 
@@ -955,11 +1040,11 @@ async function fazerLogin() {
   });
 
   if (error) {
-    alert("Email ou senha inválidos.");
+    await dlgAvisar("Usuário ou senha inválidos.");
     return;
   }
 
-  window.location.href = "dashboard.html";
+  window.location.href = (sessionStorage.getItem('voltar_whatsapp') ? 'whatsapp.html' : 'dashboard.html');
 }
 
 // Enter no login
@@ -1012,7 +1097,7 @@ async function carregarRespostas() {
     if (resDisp.error) throw resDisp.error;
   } catch (err) {
     console.error(err);
-    if (container) container.innerHTML = `<p style="color:#c0392b;text-align:center;padding:20px;">Erro ao carregar. Tente novamente.</p>`;
+    if (container) container.innerHTML = `<p style="color:#dc2626;text-align:center;padding:20px;">Erro ao carregar. Tente novamente.</p>`;
     return;
   }
 
@@ -1185,51 +1270,125 @@ async function renderizarRespostas(respostasFiltradas) {
 
   });
 
-  // 🔥 renderização
+  // 🔥 renderização — painel por categoria, uma linha por compromisso
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const porCategoria = {};
+  const ordemCat = [];
   Object.keys(agrupado).forEach(chave => {
-
     const [evento, turno] = chave.split("|||");
+    if (!porCategoria[evento]) { porCategoria[evento] = []; ordemCat.push(evento); }
+    porCategoria[evento].push({ turno, pessoas: agrupado[chave] });
+  });
 
-    const divGrupo = document.createElement("div");
-    divGrupo.className = "grupo-evento";
+  // resumo no topo
+  const totalComp = Object.keys(agrupado).length;
+  const totalPessoas = pessoas.length;
+  const resumo = document.createElement("div");
+  resumo.className = "disp-resumo";
+  resumo.innerHTML = `
+    <div class="disp-kpi"><span class="disp-kpi-num">${totalComp}</span><span class="disp-kpi-txt">compromissos</span></div>
+    <div class="disp-kpi"><span class="disp-kpi-num">${totalPessoas}</span><span class="disp-kpi-txt">pessoas responderam</span></div>
+    <div class="disp-legenda">
+      <span><i class="disp-dot mg"></i>Música Geral</span>
+      <span><i class="disp-dot ge"></i>Geral Eventos</span>
+    </div>`;
+  container.appendChild(resumo);
 
-    const titulo = document.createElement("h3");
-    titulo.innerText = `${evento} - ${turno}`;
+  ordemCat.forEach(evento => {
+    const datas = porCategoria[evento];
+    const painel = document.createElement("section");
+    painel.className = "disp-painel";
 
-    const lista = document.createElement("div");
-    lista.className = "lista-pessoas";
+    const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+    const cards = datas.map(({ turno, pessoas: listaOriginal }) => {
+      // nomes em ordem alfabética
+      const lista = listaOriginal.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { sensitivity: 'base' }));
 
-    agrupado[chave].forEach(pessoa => {
+      // "DIA 01/11 - DOM - MISSA SH DA PAZ 18H" → dia, mês, dia da semana e descrição
+      const texto = String(turno || "");
+      const m = texto.match(/(\d{1,2})\/(\d{1,2})/);
+      const partes = texto.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean);
+      const dia = (partes.find(p => /^(DOM|SEG|TER|QUA|QUI|SEX|S[ÁA]B)\.?$/i.test(p)) || "").toUpperCase().replace(".", "");
+      const desc = partes.filter(p => !/\d{1,2}\/\d{1,2}/.test(p) && p.toUpperCase() !== dia).join(" · ") || texto;
+      const mesIdx = m ? parseInt(m[2], 10) - 1 : -1;
+      const mes = mesIdx >= 0 && mesIdx < 12 ? MESES[mesIdx] : "";
 
-      const item = document.createElement("div");
-      item.className = "item-pessoa";
-      item.dataset.nome = pessoa.nome;
-      item.dataset.ministerio = pessoa.ministerio;
-      item.dataset.ids = JSON.stringify(pessoa.ids || []);
-      item.dataset.evento = evento;
-      item.dataset.turno = turno;
-      item.dataset.tipo = pessoa.tipo || "";
-      item.dataset.instrumento = pessoa.instrumento || "";
-      item.dataset.mesRef = pessoa.mesRef || "";
-      item.dataset.compromissoId = pessoa.compromissoId || "";
+      // Divide em Vocal e Instrumental ("toca e canta" entra nos dois)
+      const vocal = lista.filter(p => p.tipo === "canta" || p.tipo === "toca_canta" || !p.tipo);
+      const instr = lista.filter(p => p.tipo === "toca" || p.tipo === "toca_canta");
 
-      const tipoLabel = pessoa.tipo === "toca" ? "Toca"
-        : pessoa.tipo === "toca_canta" ? "Toca e Canta"
-        : pessoa.tipo === "canta" ? "Canta" : "";
-      const instrLabel = pessoa.instrumento ? ` — ${pessoa.instrumento}` : "";
+      const bolinha = p => `<i class="disp-dot ${p.ministerio === "Música Geral" ? "mg" : "ge"}"></i>`;
+      const titulo = p => `${esc(p.nome)} — ${esc(p.ministerio || "")}`;
 
-      item.innerHTML = `
-        <strong>${pessoa.nome}</strong>
-        <small>${pessoa.ministerio}</small>
-        <small>${tipoLabel}${instrLabel}</small>
-      `;
+      const linhaVocal = p => `
+        <li title="${titulo(p)}">
+          ${bolinha(p)}
+          <span class="n">${esc(p.nome)}</span>
+          ${p.tipo === "toca_canta" ? `<span class="tag">também toca</span>` : ""}
+        </li>`;
 
-      lista.appendChild(item);
-    });
+      const linhaInstr = p => {
+        const papel = p.instrumento || (p.tipo === "toca_canta" ? "Toca e canta" : "Toca");
+        return `
+        <li title="${titulo(p)} · ${esc(papel)}">
+          ${bolinha(p)}
+          <span class="quem">
+            <span class="n">${esc(p.nome)}</span>
+            <span class="papel">${esc(papel)}</span>
+          </span>
+        </li>`;
+      };
 
-    divGrupo.appendChild(titulo);
-    divGrupo.appendChild(lista);
-    container.appendChild(divGrupo);
+      const bloco = (rotulo, arr, classe, linhaFn) => `
+        <div class="disp-sec ${classe}">
+          <div class="disp-sec-tit"><span>${rotulo}</span><b>${arr.length}</b></div>
+          <ul class="disp-nomes">${arr.length ? arr.map(linhaFn).join("") : `<li class="vazio">Ninguém</li>`}</ul>
+        </div>`;
+
+      const n = lista.length;
+      const chipVocal = p => `
+        <span class="dl-chip" title="${titulo(p)}">
+          ${bolinha(p)}<span class="dl-nome">${esc(p.nome)}</span>${p.tipo === "toca_canta" ? `<small class="dl-extra">também toca</small>` : ""}
+        </span>`;
+      const chipInstr = p => {
+        const papel = p.instrumento || (p.tipo === "toca_canta" ? "Toca e canta" : "Toca");
+        return `
+        <span class="dl-chip" title="${titulo(p)} · ${esc(papel)}">
+          ${bolinha(p)}<span class="dl-nome">${esc(p.nome)}</span><small class="dl-extra">${esc(papel)}</small>
+        </span>`;
+      };
+      const colunas = (arr, fn) => arr.length
+        ? `<div class="dl-chips">${arr.map(fn).join("")}</div>`
+        : `<div class="dl-chips"><span class="dl-vazio">Ninguém</span></div>`;
+
+      return `
+        <article class="dl-linha${n ? "" : " sem"}">
+          <div class="dl-data">
+            ${m ? `<div class="dl-dia-box"><span class="dd">${m[1].padStart(2, "0")}</span><span class="mm">${mes}</span></div>` : ""}
+            <div class="dl-info">
+              ${dia ? `<span class="dia">${esc(dia)}</span>` : ""}
+              <span class="desc">${esc(desc)}</span>
+              <span class="dl-qtd">${n} disponíve${n === 1 ? "l" : "is"}</span>
+            </div>
+          </div>
+          <div class="dl-col">
+            <span class="dl-rot">Vocal <b>${vocal.length}</b></span>
+            ${colunas(vocal, chipVocal)}
+          </div>
+          <div class="dl-col instr">
+            <span class="dl-rot">Instrumental <b>${instr.length}</b></span>
+            ${colunas(instr, chipInstr)}
+          </div>
+        </article>`;
+    }).join("");
+
+    painel.innerHTML = `
+      <header class="disp-cat"><h3>${esc(evento)}</h3><span>${datas.length} data${datas.length === 1 ? "" : "s"}</span></header>
+      <div class="dl-lista">
+        <div class="dl-cab"><span>Data</span><span>Vocal</span><span>Instrumental</span></div>
+        ${cards}
+      </div>`;
+    container.appendChild(painel);
   });
 
   // Fade in após renderizar
@@ -1262,7 +1421,7 @@ async function excluirSelecionadosDisp() {
   }));
 
   const descricao = itens.map(i => `${i.nome} — ${i.evento} - ${i.turno}`).join("\n");
-  const confirmar = confirm(`Excluir ${itens.length} resposta(s)?\n\n${descricao}`);
+  const confirmar = await dlgConfirmar(`Excluir ${itens.length} resposta(s)?\n\n${descricao}`);
   if (!confirmar) return;
 
   // Para cada item, verifica o ministério
@@ -1299,7 +1458,7 @@ async function excluirSelecionadosDisp() {
 }
 
 async function resetarTodasDisponibilidades() {
-  const confirmar = confirm("⚠️ Isso vai apagar TODAS as disponibilidades de todos os membros.\n\nTem certeza?");
+  const confirmar = await dlgConfirmar("⚠️ Isso vai apagar TODAS as disponibilidades de todos os membros.\n\nTem certeza?");
   if (!confirmar) return;
 
   const { error } = await supabase
@@ -1403,6 +1562,7 @@ function cancelarJustificativa() {
 async function atualizarBotaoRespostas() {
 
   const botao = document.getElementById("btn-respostas");
+  if (!botao) return;
 
   const { data, error } = await supabase
     .from('configuracoes')
@@ -1415,17 +1575,11 @@ async function atualizarBotaoRespostas() {
     return;
   }
 
-  if (data.respostas_ativas) {
-
-    botao.innerHTML = "🟢 Respostas ATIVADAS";
-    botao.style.background = "#27ae60";
-
-  } else {
-
-    botao.innerHTML = "🔴 Respostas DESATIVADAS";
-    botao.style.background = "#c0392b";
-
-  }
+  const ativas = !!data.respostas_ativas;
+  botao.classList.toggle("on", ativas);
+  botao.classList.toggle("off", !ativas);
+  botao.setAttribute("aria-pressed", ativas ? "true" : "false");
+  botao.querySelector(".sw-txt").textContent = ativas ? "Respostas abertas" : "Respostas encerradas";
 
 }
 
@@ -1481,12 +1635,12 @@ async function verificarStatusRespostas() {
         justify-content:center;
         align-items:center;
         flex-direction:column;
-        font-family:'Nunito',Arial,sans-serif;
+        font-family:'Plus Jakarta Sans',sans-serif;
         text-align:center;
         padding:40px 24px;
-        background:linear-gradient(135deg,#e8f0fa 0%,#c5d8f0 100%);
+        background:linear-gradient(135deg,#f3f4f6 0%,#f9fafb 100%);
       ">
-        <link href='https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap' rel='stylesheet'>
+        <link href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap' rel='stylesheet'>
         <div style="
           background:white;
           border-radius:24px;
@@ -1497,14 +1651,14 @@ async function verificarStatusRespostas() {
         ">
           <div style="font-size:56px;margin-bottom:20px;line-height:1;">🔒</div>
           <h2 style="
-            color:#1a2e4a;
+            color:#14162b;
             font-size:22px;
             font-weight:800;
             margin:0 0 12px;
             letter-spacing:0.5px;
           ">Período Encerrado</h2>
           <p style="
-            color:#5a7a9a;
+            color:#6b7280;
             font-size:14px;
             line-height:1.7;
             margin:0 0 28px;
@@ -1515,7 +1669,7 @@ async function verificarStatusRespostas() {
           <a href="index.html" style="
             display:inline-block;
             padding:14px 32px;
-            background:#1b4580;
+            background:#4b5d3a;
             color:white;
             border-radius:12px;
             font-size:14px;
@@ -1542,6 +1696,23 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
 }
 
+// Liga o aparelho já registrado ao usuário logado (usado nos avisos de tarefas)
+async function vincularPushAoUsuario() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    const { data: sessao } = await supabase.auth.getSession();
+    if (!sessao?.session) return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    await supabase.from('push_tokens')
+      .update({ usuario_id: sessao.session.user.id })
+      .eq('token', JSON.stringify(sub));
+  } catch (e) {
+    console.error('Erro ao vincular push ao usuário:', e);
+  }
+}
+
 async function registrarPush(membroId) {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
   try {
@@ -1562,6 +1733,9 @@ async function registrarPush(membroId) {
     // Upsert vinculando ao membro
     const payload = { token: tokenStr };
     if (membroId) payload.membro_id = membroId;
+    // Se houver usuário da coordenação logado, liga o aparelho a ele (avisos de tarefas)
+    const { data: sessaoPush } = await supabase.auth.getSession();
+    if (sessaoPush?.session) payload.usuario_id = sessaoPush.session.user.id;
 
     const { error } = await supabase
       .from('push_tokens')

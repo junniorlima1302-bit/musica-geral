@@ -1,74 +1,77 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Justificativas</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="gestao.css">
   <style>
-    .abas { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
-    .aba {
-      padding: 8px 20px; border-radius: 20px;
-      border: 2px solid #7a9ec4; background: transparent;
-      color: #1a2e4a; font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: 0.2s; width: auto; margin-top: 0;
+    /* ===== Justificativas: linhas compactas ===== */
+    .just-filtros { justify-content: flex-start !important; margin-bottom: 14px !important; }
+    body.admin-page .admin-box .just-filtros select { min-width: 200px; flex: 0 1 auto; }
+    body.admin-page .admin-box .btn-limpar-filtro {
+      width: auto; min-height: 36px; height: 36px; margin: 0; padding: 0 16px;
+      font-size: 13px; font-weight: 600; border-radius: 10px !important;
+      background: #fff !important; color: var(--g-text) !important; border: 1px solid var(--g-line) !important;
+      box-shadow: none !important;
     }
-    .aba.ativa { background: #7a9ec4; color: #1a2e4a; }
-    .aba:hover { background: rgba(122,158,196,0.25); }
+    body.admin-page .admin-box .btn-limpar-filtro:hover { background: #f3f4f1 !important; color: var(--g-ink) !important; }
 
-    .card-pessoa {
-      border-radius: 14px; overflow: hidden;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.10); margin-top: 14px;
-    }
-    .card-pessoa h3 {
-      background: #7a9ec4; color: #1a2e4a; font-size: 14px;
-      font-weight: 700; margin: 0; padding: 12px 16px; text-align: left;
-    }
-    .justificativa-linha {
-      background: #cfd8e8; padding: 10px 14px; margin-bottom: 0;
-      border-left: 4px solid #1b4580; border-bottom: 1px solid rgba(255,255,255,0.5);
-    }
-    .justificativa-linha:last-child { border-bottom: none; }
-    .justificativa-linha .evento-nome { font-size: 12px; font-weight: 700; color: #1a2e4a; margin-bottom: 4px; }
-    .justificativa-linha .motivo { font-size: 13px; color: #2c3e50; }
+    .card-pessoa, .card-evento { margin-bottom: 12px !important; }
+    .card-pessoa h3, .card-evento h3 { padding: 9px 16px !important; font-size: 13px !important; word-break: break-word; }
 
-    .card-evento {
-      border-radius: 14px; overflow: hidden;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.10); margin-top: 20px;
+    .just-row {
+      display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 14px;
+      padding: 8px 16px; border-bottom: 1px solid var(--g-line-soft); font-size: 13px;
     }
-    .card-evento h3 {
-      background: #7a9ec4; color: #1a2e4a; padding: 12px 16px;
-      font-size: 14px; font-weight: 700; margin-bottom: 0; text-align: left;
-    }
-    .pessoa-evento-item {
-      background: #cfd8e8; padding: 10px 14px; margin-bottom: 0;
-      border-left: 4px solid #4a7fc1; border-bottom: 1px solid rgba(255,255,255,0.5);
-    }
-    .pessoa-evento-item:last-child { border-bottom: none; }
-    .pessoa-evento-item strong { display: block; font-size: 14px; color: #1a2e4a; margin-bottom: 4px; }
-    .pessoa-evento-item span { font-size: 13px; color: #2c3e50; }
+    .just-row:last-child { border-bottom: 0; }
+    .just-row:hover { background: #fafbf8; }
+    .just-row.evento { grid-template-columns: minmax(0, 210px) minmax(0, 1fr); }
 
-    #sem-dados { text-align: center; color: #3a5272; margin-top: 30px; font-size: 14px; }
+    .just-dia {
+      font-size: 12px; font-weight: 800; color: var(--g-brand); background: var(--g-brand-50);
+      border-radius: 6px; padding: 4px 0; text-align: center; white-space: nowrap; letter-spacing: .01em;
+    }
+    .just-ev { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+    .just-ev strong {
+      font-size: 13px; font-weight: 700; color: var(--g-ink);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .just-ev small {
+      font-size: 11.5px; color: var(--g-muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .just-mot { min-width: 0; font-size: 13px; color: var(--g-text); line-height: 1.35; overflow-wrap: anywhere; }
 
-    .filtros-just {
-      display: flex; gap: 10px; margin-bottom: 20px;
-      flex-wrap: wrap; align-items: center; justify-content: center;
+    .just-quem { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .just-quem strong { font-size: 13px; font-weight: 700; color: var(--g-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .just-avatar {
+      flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%;
+      background: var(--g-brand-50); color: var(--g-brand);
+      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800;
     }
-    .filtros-just select {
-      height: 36px; padding: 0 10px; border-radius: 8px;
-      border: 1px solid #a0b8d0; font-size: 13px; min-width: 200px;
-      background: white; color: #1a2e4a;
+
+    #sem-dados {
+      text-align: center; color: var(--g-muted); font-size: 14px; padding: 32px 16px;
+      background: var(--g-panel); border: 1px dashed var(--g-line); border-radius: var(--g-radius);
     }
-    .btn-limpar-filtro {
-      width: auto; height: 36px; padding: 0 14px; margin-top: 0;
-      font-size: 12px; border-radius: 8px;
-      background: #7a9ec4; color: #1a2e4a; font-weight: 600;
+
+    @media (max-width: 640px) {
+      .just-row { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; padding: 8px 12px; }
+      .just-row .just-dia { grid-row: 1 / span 2; align-self: start; margin-top: 2px; }
+      .just-row.evento { grid-template-columns: 1fr; }
+      .just-row.evento .just-quem, .just-row.evento .just-mot { grid-column: 1; }
+      body.admin-page .admin-box .just-filtros select { min-width: 0; flex: 1 1 100%; }
     }
-    .btn-limpar-filtro:hover { background: #6a8eb4; }
   </style>
 </head>
 <body class="admin-page">
@@ -82,14 +85,14 @@
       <button class="aba" id="aba-evento" onclick="alternarAba('evento')">Por Evento</button>
     </div>
 
-    <div class="filtros-just">
+    <div class="filtros-just just-filtros">
       <select id="filtro-mes-just" onchange="carregarJustificativas()">
         <option value="todos">Todos os meses</option>
       </select>
       <select id="filtro-nome-just" onchange="renderizar()">
         <option value="todos">Todas as pessoas</option>
       </select>
-      <button class="btn-limpar-filtro" onclick="limparFiltro()">✕ Limpar</button>
+      <button class="btn-limpar-filtro" onclick="limparFiltro()">Limpar</button>
     </div>
 
     <div id="conteudo-justificativas"></div>
@@ -103,6 +106,20 @@
     let modoAtual = "pessoa";
     let dadosJustificativas = [];
 
+    const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    // "DIA 01/11 - DOM - MISSA SH DA PAZ 18H" → "01/11"
+    function dataCurta(turno) {
+      const m = String(turno || "").match(/(\d{1,2})\/(\d{1,2})/);
+      if (!m) return `<span></span>`;
+      return `<span class="just-dia">${m[1].padStart(2, "0")}/${m[2].padStart(2, "0")}</span>`;
+    }
+
+    function iniciais(nome) {
+      const partes = String(nome || "").trim().split(/\s+/);
+      return ((partes[0]?.[0] || "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+    }
+
     async function iniciar() {
       const { data: sessao } = await supabase.auth.getSession();
       if (!sessao.session) { window.location.href = "login.html"; return; }
@@ -112,7 +129,7 @@
         .from("usuarios").select("papel").eq("id", userId).single();
 
       if (!eu || eu.papel !== "admin") {
-        alert("Acesso restrito ao administrador.");
+        await dlgAvisar("Acesso restrito ao administrador.");
         window.location.href = "dashboard.html";
         return;
       }
@@ -143,12 +160,7 @@
     }
 
     async function popularFiltroMeses() {
-      const { data } = await supabase
-        .from("disponibilidades")
-        .select("mes_ref")
-        .not("mes_ref", "is", null);
-
-      const meses = [...new Set((data || []).map(d => d.mes_ref).filter(Boolean))].sort().reverse();
+      const meses = await listarMesesRef();
       const sel = document.getElementById("filtro-mes-just");
       sel.innerHTML = '<option value="todos">Todos os meses</option>';
       meses.forEach(mes => {
@@ -202,16 +214,16 @@
       else renderizarPorEvento();
     }
 
+    function semDados(container) {
+      container.innerHTML = `<p id="sem-dados">Nenhuma justificativa encontrada.</p>`;
+    }
+
     function renderizarPorPessoa() {
       const container = document.getElementById("conteudo-justificativas");
       container.innerHTML = "";
 
       const dados = getDadosFiltrados();
-
-      if (dados.length === 0) {
-        container.innerHTML = `<p id="sem-dados">Nenhuma justificativa encontrada.</p>`;
-        return;
-      }
+      if (dados.length === 0) return semDados(container);
 
       const porPessoa = {};
       dados.forEach(item => {
@@ -220,19 +232,23 @@
       });
 
       Object.keys(porPessoa).sort().forEach(nome => {
-        const card = document.createElement("div");
+        const card = document.createElement("section");
         card.className = "card-pessoa";
 
         const titulo = document.createElement("h3");
-        titulo.innerText = `👤 ${nome}`;
+        titulo.textContent = nome;
         card.appendChild(titulo);
 
         porPessoa[nome].forEach(item => {
           const linha = document.createElement("div");
-          linha.className = "justificativa-linha";
+          linha.className = "just-row";
           linha.innerHTML = `
-            <div class="evento-nome">📅 ${item.evento} — ${item.turno}</div>
-            <div class="motivo">${item.justificativa}</div>
+            ${dataCurta(item.turno)}
+            <div class="just-ev">
+              <strong>${esc(item.evento)}</strong>
+              <small>${esc(item.turno)}</small>
+            </div>
+            ${item.justificativa ? `<div class="just-mot">${esc(item.justificativa)}</div>` : ""}
           `;
           card.appendChild(linha);
         });
@@ -246,11 +262,7 @@
       container.innerHTML = "";
 
       const dados = getDadosFiltrados();
-
-      if (dados.length === 0) {
-        container.innerHTML = `<p id="sem-dados">Nenhuma justificativa encontrada.</p>`;
-        return;
-      }
+      if (dados.length === 0) return semDados(container);
 
       const porEvento = {};
       dados.forEach(item => {
@@ -260,19 +272,22 @@
       });
 
       Object.keys(porEvento).sort().forEach(chave => {
-        const card = document.createElement("div");
+        const card = document.createElement("section");
         card.className = "card-evento";
 
         const titulo = document.createElement("h3");
-        titulo.innerText = chave;
+        titulo.textContent = chave;
         card.appendChild(titulo);
 
         porEvento[chave].forEach(item => {
           const linha = document.createElement("div");
-          linha.className = "pessoa-evento-item";
+          linha.className = "just-row evento";
           linha.innerHTML = `
-            <strong>👤 ${item.nome_pessoa}</strong>
-            <span>${item.justificativa}</span>
+            <div class="just-quem">
+              <span class="just-avatar">${esc(iniciais(item.nome_pessoa))}</span>
+              <strong>${esc(item.nome_pessoa)}</strong>
+            </div>
+            ${item.justificativa ? `<div class="just-mot">${esc(item.justificativa)}</div>` : ""}
           `;
           card.appendChild(linha);
         });

@@ -1,421 +1,200 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard</title>
+  <title>Painel da coordenação</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
+  <link rel="stylesheet" href="gestao.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #e8f0fa 0%, #c5d8f0 100%);
-      font-family: 'Nunito', sans-serif;
-      display: flex;
+    /* ===== Painel da coordenação ===== */
+    .dash-hero {
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--g-line);
     }
+    .dash-kicker { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--g-brand); }
+    .dash-hero h1 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.025em; color: var(--g-ink); text-align: left; }
+    .dash-hero p { margin: 0; font-size: 14px; color: var(--g-muted); text-align: left; }
 
-    /* ── SIDEBAR ── */
-    .sidebar {
-      width: 240px;
-      min-height: 100vh;
-      background: #1a2e4a;
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-      position: fixed;
-      left: 0; top: 0; bottom: 0;
-      z-index: 100;
-      transition: transform 0.3s ease;
-      overflow-y: auto;
+    .dash-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 30px; }
+    .dash-stat {
+      background: var(--g-panel); border: 1px solid var(--g-line); border-radius: var(--g-radius);
+      box-shadow: var(--g-shadow); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
     }
+    .dash-stat .k { font-size: 12px; font-weight: 600; color: var(--g-muted); }
+    .dash-stat strong { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--g-ink); line-height: 1.1; }
+    .dash-stat strong.on { color: #15803d; }
+    .dash-stat strong.off { color: #b42318; }
 
-    .sidebar-header {
-      padding: 24px 20px 16px;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
+    .dash-grupo { margin-bottom: 28px; }
+    .dash-grupo-tit {
+      margin: 0 0 10px 2px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--g-muted); text-align: left !important; border: 0 !important; padding: 0 !important;
     }
-
-    .sidebar-header h2 {
-      color: white;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      line-height: 1.4;
+    .dash-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .dash-cards.quatro { grid-template-columns: repeat(4, 1fr); }
+    .dash-card {
+      display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit;
+      background: var(--g-panel); border: 1px solid var(--g-line); border-radius: var(--g-radius);
+      box-shadow: var(--g-shadow); padding: 16px; cursor: pointer;
+      transition: box-shadow .15s ease, border-color .15s ease, transform .12s ease;
     }
-
-    .sidebar-user {
-      color: #a0b8d0;
-      font-size: 11px;
-      margin-top: 4px;
-      font-weight: 600;
+    .dash-card:hover { border-color: #d6d9d1; box-shadow: 0 1px 2px rgba(19,23,34,.04), 0 10px 24px -12px rgba(19,23,34,.22); }
+    .dash-card:active { transform: scale(.985); }
+    .dash-card:focus-visible { outline: 2px solid var(--g-brand); outline-offset: 2px; }
+    .dash-ico {
+      flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px;
+      background: var(--g-brand-50); color: var(--g-brand);
+      display: flex; align-items: center; justify-content: center;
     }
-
-    .sidebar-nav { padding: 12px 0; flex: 1; }
-
-    .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 20px;
-      color: #c4d4e8;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      text-decoration: none;
-      border-left: 3px solid transparent;
+    .dash-ico svg, .dash-go svg {
+      fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round;
     }
+    .dash-ico svg { width: 20px; height: 20px; stroke-width: 1.8; }
+    .dash-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .dash-txt strong { font-size: 14px; font-weight: 700; color: var(--g-ink); }
+    .dash-txt small { font-size: 12.5px; color: var(--g-muted); line-height: 1.35; }
+    .dash-go { color: var(--g-faint); display: flex; flex-shrink: 0; }
+    .dash-go svg { width: 16px; height: 16px; stroke-width: 2; }
 
-    .nav-item:hover {
-      background: rgba(255,255,255,0.07);
-      color: white;
+    @media (max-width: 1000px) {
+      .dash-cards.quatro { grid-template-columns: repeat(2, 1fr); }
     }
-
-    .nav-item.ativo {
-      background: rgba(255,255,255,0.1);
-      color: white;
-      border-left-color: #7a9ec4;
-    }
-
-    .nav-item .nav-icon { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
-
-    .nav-group-label {
-      padding: 16px 20px 6px;
-      color: #5a7a9a;
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1.2px;
-    }
-
-    .nav-sub {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 20px 9px 36px;
-      color: #a0b8d0;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      text-decoration: none;
-      border-left: 3px solid transparent;
-    }
-
-    .nav-sub:hover { background: rgba(255,255,255,0.05); color: white; }
-    .nav-sub.ativo { color: white; border-left-color: #7a9ec4; }
-
-    .nav-group-toggle {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 20px;
-      color: #c4d4e8;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      border-left: 3px solid transparent;
-      justify-content: space-between;
-    }
-
-    .nav-group-toggle:hover { background: rgba(255,255,255,0.07); color: white; }
-    .nav-group-toggle .left { display: flex; align-items: center; gap: 10px; }
-    .nav-group-toggle .arrow { font-size: 10px; transition: transform 0.2s; color: #5a7a9a; }
-    .nav-group-toggle.aberto .arrow { transform: rotate(90deg); }
-
-    .nav-sub-group { display: none; }
-    .nav-sub-group.aberto { display: block; }
-
-    .sidebar-footer {
-      padding: 16px 20px;
-      border-top: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .btn-sair-sidebar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #7a9ec4;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      background: none;
-      border: none;
-      font-family: 'Nunito', sans-serif;
-      padding: 0;
-      transition: color 0.2s;
-      width: 100%;
-    }
-
-    .btn-sair-sidebar:hover { color: #ff6b6b; background: none; }
-
-    /* ── MAIN ── */
-    .main {
-      position: fixed;
-      left: 220px;
-      right: 0;
-      top: 0;
-      bottom: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 30px;
-      overflow: hidden;
-    }
-
-    .main-boas-vindas {
-      text-align: center;
-    }
-
-    .main-boas-vindas h1 {
-      font-size: 28px;
-      font-weight: 800;
-      color: #1a2e4a;
-      margin-bottom: 8px;
-    }
-
-    .main-boas-vindas p {
-      color: #5a7a9a;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .quick-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      margin-top: 36px;
-      width: 100%;
-      max-width: 560px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    .quick-card {
-      background: white;
-      border: 1.5px solid #a0b8d0;
-      border-radius: 16px;
-      padding: 22px 14px 18px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.08);
-    }
-
-    .quick-card:hover {
-      background: #eaf0f8;
-      border-color: #1b4580;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(27,69,128,0.15);
-    }
-
-    .quick-card .icone { font-size: 32px; }
-    .quick-card .label { font-size: 12px; font-weight: 800; color: #1a2e4a; text-align: center; }
-
-    /* ── OVERLAY MOBILE ── */
-    .sidebar-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.5);
-      z-index: 99;
-    }
-
-    /* ── TOPBAR MOBILE ── */
-    .topbar {
-      display: none;
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: 56px;
-      background: #1a2e4a;
-      align-items: center;
-      padding: 0 16px;
-      z-index: 98;
-      gap: 12px;
-    }
-
-    .topbar h2 {
-      color: white;
-      font-size: 14px;
-      font-weight: 800;
-      flex: 1;
-      letter-spacing: 0.5px;
-    }
-
-    .btn-menu {
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 6px;
-      color: white;
-      font-size: 20px;
-      line-height: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      width: auto;
-      margin: 0;
-      min-height: 0;
-    }
-
-    .btn-menu span {
-      display: block;
-      width: 22px;
-      height: 2px;
-      background: white;
-      border-radius: 2px;
-      transition: 0.3s;
-    }
-
-    @media (max-width: 768px) {
-      .sidebar {
-        transform: translateX(-100%);
-      }
-      .sidebar.aberta {
-        transform: translateX(0);
-      }
-      .sidebar-overlay.ativo { display: block; }
-      .topbar { display: flex; }
-      .main {
-        position: fixed;
-        left: 0;
-        right: 0;
-        top: 52px;
-        bottom: 0;
-        margin-left: 0;
-        width: 100%;
-        padding: 20px 16px;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-      }
-      .quick-grid {
-        grid-template-columns: repeat(2, 1fr);
-        max-width: 100%;
-        width: 100%;
-      }
-      .main-boas-vindas h1 { font-size: 22px; }
+    @media (max-width: 640px) {
+      .dash-hero h1 { font-size: 22px; }
+      .dash-cards.quatro { grid-template-columns: 1fr; }
+      .dash-stats { grid-template-columns: 1fr 1fr; }
+      .dash-stat:last-child { grid-column: 1 / -1; }
+      .dash-cards { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body>
+<body class="admin-page">
 
-  <!-- OVERLAY MOBILE -->
-  <div class="sidebar-overlay" id="overlay" onclick="fecharSidebar()"></div>
+  <div class="admin-box">
+    <button class="btn-voltar" onclick="window.location.href='index.html'">← Voltar</button>
 
-  <!-- TOPBAR MOBILE -->
-  <div class="topbar">
-    <button class="btn-menu" onclick="toggleSidebar()">
-      <span></span><span></span><span></span>
-    </button>
-    <h2>MÚSICA GERAL FORTALEZA</h2>
+    <header class="dash-hero">
+      <div>
+        <span class="dash-kicker">Coordenação</span>
+        <h1>Olá, <span id="nome-usuario">...</span></h1>
+        <p>Acompanhe o mês e acesse as áreas do ministério.</p>
+      </div>
+    </header>
+
+    <section class="dash-stats" aria-label="Resumo do mês">
+      <div class="dash-stat">
+        <span class="k">Compromissos do mês</span>
+        <strong id="st-comp">—</strong>
+      </div>
+      <div class="dash-stat">
+        <span class="k">Pessoas que responderam</span>
+        <strong id="st-resp">—</strong>
+      </div>
+      <div class="dash-stat">
+        <span class="k">Envio de respostas</span>
+        <strong id="st-status">—</strong>
+      </div>
+    </section>
+
+    <section class="dash-grupo">
+      <h2 class="dash-grupo-tit">Ministério</h2>
+      <div class="dash-cards">
+        <a class="dash-card" href="tarefas.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1.5M11 8h2M11 11h2M17 8h1.5"/></svg></span>
+          <span class="dash-txt"><strong>Tarefas</strong><small>Quadro de tarefas da equipe</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="disponibilidades.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg></span>
+          <span class="dash-txt"><strong>Disponibilidades</strong><small>Quem pode servir em cada data</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="justificativas.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+          <span class="dash-txt"><strong>Justificativas</strong><small>Motivos enviados pelos membros</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="compromissos.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><path d="M9 5h10M9 12h10M9 19h10"/><circle cx="4.5" cy="5" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="19" r="1.2"/></svg></span>
+          <span class="dash-txt"><strong>Compromissos</strong><small>Datas do mês e abertura das respostas</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="coral-painel.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>
+          <span class="dash-txt"><strong>Coral</strong><small>Convites e confirmados</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="whatsapp.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 14h4"/></svg></span>
+          <span class="dash-txt"><strong>WhatsApp</strong><small>Comunicações, escalas e lembretes</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="dash-grupo">
+      <h2 class="dash-grupo-tit">Configurações</h2>
+      <div class="dash-cards">
+        <a class="dash-card" href="usuarios.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 15.2A4.5 4.5 0 0 1 21 19"/></svg></span>
+          <span class="dash-txt"><strong>Gerenciar</strong><small>Membros, usuários e cadastros</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="visibilidade.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="dash-txt"><strong>Visibilidade</strong><small>Liberação de escalas e repertórios</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="dash-card" href="notificacoes.html">
+          <span class="dash-ico"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
+          <span class="dash-txt"><strong>Notificações</strong><small>Avisos enviados aos membros</small></span>
+          <span class="dash-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+    </section>
+
   </div>
-
-  <!-- SIDEBAR -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <h2>MÚSICA GERAL<br>FORTALEZA</h2>
-      <div class="sidebar-user" id="sidebar-user">Carregando...</div>
-    </div>
-
-    <nav class="sidebar-nav">
-      <div class="nav-group-label">MINISTÉRIO</div>
-
-      <a class="nav-item" onclick="irPara('disponibilidades.html')">
-        <span class="nav-icon">📋</span> Ver Disponibilidades
-      </a>
-
-      <a class="nav-item" onclick="irPara('justificativas.html')">
-        <span class="nav-icon">📝</span> Ver Justificativas
-      </a>
-
-      <a class="nav-item" onclick="irPara('compromissos.html')">
-        <span class="nav-icon">📅</span> Compromissos
-      </a>
-
-      <div class="nav-group-label">CONFIGURAÇÕES</div>
-
-      <!-- GERENCIAR (com subpastas) -->
-      <div class="nav-group-toggle" id="toggle-gerenciar" onclick="toggleGrupo('gerenciar')">
-        <div class="left"><span class="nav-icon">⚙️</span> Gerenciar</div>
-        <span class="arrow">▶</span>
-      </div>
-      <div class="nav-sub-group" id="grupo-gerenciar">
-        <a class="nav-sub" onclick="irPara('usuarios-lista.html')">👥 Usuários</a>
-        <a class="nav-sub" onclick="irPara('membros.html')">🎵 Membros</a>
-        <a class="nav-sub" onclick="irPara('usuarios-cadastro.html')">➕ Cadastrar Usuário</a>
-        <a class="nav-sub" onclick="irPara('minha-conta.html')">🔑 Minha Conta</a>
-      </div>
-
-      <a class="nav-item" onclick="irPara('visibilidade.html')">
-        <span class="nav-icon">🎛️</span> Visibilidade
-      </a>
-
-      <a class="nav-item" onclick="irPara('notificacoes.html')">
-        <span class="nav-icon">🔔</span> Notificações
-      </a>
-    </nav>
-
-    <div class="sidebar-footer">
-      <a class="nav-item" onclick="irPara('index.html')" style="padding:0;margin-bottom:12px;">
-        <span class="nav-icon">🏠</span> <span style="color:#a0b8d0;font-size:12px;">Início</span>
-      </a>
-      <button class="btn-sair-sidebar" onclick="fazerLogout()">
-        <span>→</span> Sair
-      </button>
-    </div>
-  </aside>
-
-  <!-- MAIN -->
-  <main class="main">
-    <div class="main-boas-vindas">
-      <h1>Olá, <span id="nome-usuario">...</span>! 👋</h1>
-      <p>O que vamos fazer hoje?</p>
-    </div>
-
-    <div class="quick-grid" id="quick-grid">
-      <div class="quick-card" onclick="irPara('disponibilidades.html')">
-        <div class="icone">📋</div>
-        <div class="label">Disponibilidades</div>
-      </div>
-      <div class="quick-card" onclick="irPara('justificativas.html')">
-        <div class="icone">📝</div>
-        <div class="label">Justificativas</div>
-      </div>
-      <div class="quick-card" onclick="irPara('compromissos.html')">
-        <div class="icone">📅</div>
-        <div class="label">Compromissos</div>
-      </div>
-      <div class="quick-card" onclick="irPara('usuarios.html')">
-        <div class="icone">⚙️</div>
-        <div class="label">Gerenciar</div>
-      </div>
-      <div class="quick-card" onclick="irPara('visibilidade.html')">
-        <div class="icone">🎛️</div>
-        <div class="label">Visibilidade</div>
-      </div>
-      <div class="quick-card" onclick="irPara('notificacoes.html')">
-        <div class="icone">🔔</div>
-        <div class="label">Notificações</div>
-      </div>
-    </div>
-  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
   <script src="supabase.js"></script>
   <script src="app.js"></script>
+  <script src="sidebar.js"></script>
 
   <script>
+    async function carregarIndicadores() {
+      try {
+        const mesRef = await obterMesRefAtivo();
+
+        let qComp = supabase.from("compromissos").select("id", { count: "exact", head: true });
+        if (mesRef) qComp = qComp.eq("mes_ref", mesRef);
+        const { count } = await qComp;
+        document.getElementById("st-comp").textContent = count ?? "—";
+
+        let qResp = supabase.from("disponibilidades").select("nome_pessoa");
+        if (mesRef) qResp = qResp.eq("mes_ref", mesRef);
+        const { data: respostas } = await qResp;
+        const pessoas = new Set((respostas || []).map(r => r.nome_pessoa).filter(Boolean));
+        document.getElementById("st-resp").textContent = respostas ? pessoas.size : "—";
+
+        const { data: cfg } = await supabase.from("configuracoes").select("respostas_ativas").eq("id", 2).single();
+        const el = document.getElementById("st-status");
+        if (cfg) {
+          el.textContent = cfg.respostas_ativas ? "Abertas" : "Encerradas";
+          el.className = cfg.respostas_ativas ? "on" : "off";
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
     async function iniciarDashboard() {
       const { data: sessao } = await supabase.auth.getSession();
 
@@ -434,35 +213,11 @@
         return;
       }
 
+      // WhatsApp é só para admin
+      if (usuario.papel !== "admin") document.querySelectorAll('a[href="whatsapp.html"], a[href="coral-painel.html"]').forEach(a => a.style.display = "none");
+
       document.getElementById("nome-usuario").textContent = usuario.nome.split(" ")[0];
-      document.getElementById("sidebar-user").textContent = usuario.nome;
-
-      // Agente: pode ver tudo, só esconde "Cadastrar Usuário"
-      if (usuario.papel !== "admin") {
-        document.querySelectorAll(".nav-sub, .quick-card").forEach(el => {
-          const onclick = el.getAttribute("onclick") || "";
-          if (onclick.includes("usuarios-cadastro")) {
-            el.style.display = "none";
-          }
-        });
-      }
-    }
-
-    function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("aberta");
-      document.getElementById("overlay").classList.toggle("ativo");
-    }
-
-    function fecharSidebar() {
-      document.getElementById("sidebar").classList.remove("aberta");
-      document.getElementById("overlay").classList.remove("ativo");
-    }
-
-    function toggleGrupo(id) {
-      const grupo = document.getElementById("grupo-" + id);
-      const toggle = document.getElementById("toggle-" + id);
-      grupo.classList.toggle("aberto");
-      toggle.classList.toggle("aberto");
+      carregarIndicadores();
     }
 
     iniciarDashboard();

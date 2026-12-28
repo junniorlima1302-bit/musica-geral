@@ -1,137 +1,37 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Áudios — Coral Shalom</title>
+  <title>Material para Estudo — Coral Shalom</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #e8f0fa 0%, #c5d8f0 100%);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: flex-start;
-      padding: 30px 20px; font-family: 'Nunito', sans-serif;
-    }
-
-    .topo { text-align: center; margin-bottom: 28px; width: 100%; }
-    .topo h1 { font-size: 22px; font-weight: 800; color: #1a2e4a; }
-    .topo p { font-size: 13px; color: #5a7a9a; margin-top: 4px; font-weight: 600; }
-
-    /* LISTA DE CATEGORIAS */
-    .grade-cats {
-      display: flex; flex-direction: column;
-      gap: 10px; width: 100%; max-width: 480px;
-    }
-    .bloco-cat {
-      background: white; border: 1.5px solid #a0b8d0; border-radius: 14px;
-      padding: 16px 20px; display: flex; align-items: center; gap: 14px;
-      cursor: pointer; transition: all 0.2s ease;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.06);
-      text-decoration: none;
-    }
-    .bloco-cat:hover { background: #eaf0f8; border-color: #1b4580; }
-    .bloco-cat:active { transform: scale(0.99); }
-    .bloco-cat .label { font-size: 14px; font-weight: 700; color: #1a2e4a; flex: 1; }
-    .bloco-cat .seta { font-size: 14px; color: #a0b8d0; }
-
-    /* TELA DE EVENTOS */
-    .tela-eventos {
-      display: none; width: 100%; max-width: 480px;
-      flex-direction: column; gap: 0;
-    }
-    .tela-eventos.ativa { display: flex; }
-
-    .eventos-header {
-      display: flex; align-items: center; margin-bottom: 20px;
-      position: relative;
-    }
-    .btn-back {
-      background: none !important; border: none; color: #1b4580; font-size: 13px;
-      font-weight: 700; cursor: pointer; padding: 0; font-family: 'Nunito', sans-serif;
-      display: flex; align-items: center; gap: 4px; position: absolute; left: 0;
-      text-decoration: underline;
-    }
-    .btn-back:hover { background: none !important; color: #153560; }
-    .eventos-header h2 { font-size: 18px; font-weight: 800; color: #1a2e4a; width: 100%; text-align: center; }
-
-    .lista-eventos { display: flex; flex-direction: column; gap: 10px; }
-
-    .bloco-evento {
-      background: white; border: 1.5px solid #a0b8d0; border-radius: 14px;
-      padding: 16px 20px; display: flex; align-items: center; gap: 14px;
-      cursor: pointer; transition: all 0.2s ease;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.06);
-      text-decoration: none;
-    }
-    .bloco-evento:hover { background: #eaf0f8; border-color: #1b4580; transform: translateX(3px); }
-    .bloco-evento .ev-icone { font-size: 24px; flex-shrink: 0; }
-    .bloco-evento .ev-nome { font-size: 14px; font-weight: 700; color: #1a2e4a; flex: 1; line-height: 1.3; }
-    .bloco-evento .ev-seta { font-size: 14px; color: #7a9ec4; flex-shrink: 0; }
-
-    .rodape { margin-top: 28px; text-align: center; }
-    .btn-voltar-hub {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 12px 28px; background: white; border: 1.5px solid #a0b8d0;
-      border-radius: 30px; color: #1a2e4a; font-size: 14px; font-weight: 700;
-      font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.08);
-    }
-    .btn-voltar-hub:hover { background: #eaf0f8; border-color: #1b4580; }
-
-    @media (max-width: 600px) {
-      body { padding: 24px 14px; }
-      .grade-cats { gap: 10px; }
-    }
-  </style>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="pub">
 
-  <div class="topo">
-    <h1>Áudios</h1>
-    <p>Coral Shalom Fortaleza</p>
-  </div>
+  <header class="appbar" id="appbar">
+    <button class="appbar-btn" onclick="voltar()" aria-label="Voltar">
+      <svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="appbar-titulo" id="appbar-titulo">Material para Estudo</h2>
+    <span></span>
+  </header>
 
-  <!-- GRADE DE CATEGORIAS -->
-  <div class="grade-cats" id="grade-cats">
-    <a class="bloco-cat" onclick="abrirCategoria('guias')">
-      <div class="label">Áudios e Guias</div>
-      <div class="seta">→</div>
-    </a>
-    <a class="bloco-cat" onclick="abrirCategoria('tenores')">
-      <div class="label">Tenores</div>
-      <div class="seta">→</div>
-    </a>
-    <a class="bloco-cat" onclick="abrirCategoria('contraltos')">
-      <div class="label">Contraltos</div>
-      <div class="seta">→</div>
-    </a>
-    <a class="bloco-cat" onclick="abrirCategoria('sopranos')">
-      <div class="label">Sopranos</div>
-      <div class="seta">→</div>
-    </a>
-    <a class="bloco-cat" onclick="abrirCategoria('baixos')">
-      <div class="label">Baixos</div>
-      <div class="seta">→</div>
-    </a>
-  </div>
-
-  <!-- TELA DE EVENTOS -->
-  <div class="tela-eventos" id="tela-eventos">
-    <div class="eventos-header">
-      <button class="btn-back" onclick="voltarCats()">← Voltar</button>
-      <h2 id="titulo-categoria"></h2>
-      <div style="width:50px"></div>
+  <main class="pagina">
+    <div class="pagina-cabecalho">
+      <p class="eyebrow">Coral Shalom Fortaleza</p>
+      <h1 id="titulo-pagina">Material para Estudo</h1>
+      <p id="sub-pagina">Escolha a categoria ou o seu naipe.</p>
     </div>
-    <div class="lista-eventos" id="lista-eventos"></div>
-  </div>
 
-  <div class="rodape">
-    <button class="btn-voltar-hub" onclick="window.location.href='coral.html'">← Voltar</button>
-  </div>
+    <div class="lista" id="lista"></div>
+  </main>
 
   <script>
     const DADOS = {
@@ -187,30 +87,82 @@
       },
     };
 
+    const idDaPasta = u => (String(u).match(/folders\/([\w-]+)/) || [])[1] || '';
+
+    const NAIPES = [
+      { id: 'guias',      sub: 'Áudios completos e guias gerais', cor: 'ouro' },
+      { id: 'sopranos',   sub: 'Voz feminina aguda',  cor: '' },
+      { id: 'contraltos', sub: 'Voz feminina grave',  cor: '' },
+      { id: 'tenores',    sub: 'Voz masculina aguda', cor: '' },
+      { id: 'baixos',     sub: 'Voz masculina grave', cor: '' },
+    ];
+
+    const IC = {
+      fone:  '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>',
+      voz:   '<svg class="ui-icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+      pasta: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+      chev:  '<svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+      ext:   '<svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+    };
+
+    let categoriaAberta = null;
+
+    function mostrarCategorias() {
+      categoriaAberta = null;
+      document.getElementById('appbar-titulo').textContent = 'Material para Estudo';
+      document.getElementById('titulo-pagina').textContent = 'Material para Estudo';
+      document.getElementById('sub-pagina').textContent = 'Escolha a categoria ou o seu naipe.';
+      document.getElementById('lista').innerHTML = NAIPES.map(n => `
+        <a class="item" onclick="abrirCategoria('${n.id}')">
+          <span class="tile ${n.cor}">${n.id === 'guias' ? IC.fone : IC.voz}</span>
+          <span class="item-texto">
+            <span class="titulo">${DADOS[n.id].titulo}</span>
+            <span class="sub">${n.sub}</span>
+          </span>
+          <span class="chev">${IC.chev}</span>
+        </a>`).join('');
+      window.scrollTo(0, 0);
+    }
 
     function abrirCategoria(cat) {
       const dados = DADOS[cat];
-      document.getElementById('titulo-categoria').textContent = dados.titulo;
-      document.getElementById('grade-cats').style.display = 'none';
-      document.querySelector('.rodape').style.display = 'none';
-
-      const lista = document.getElementById('lista-eventos');
-      lista.innerHTML = dados.eventos.map(ev => `
-        <a class="bloco-evento" href="${ev.url}" target="_blank">
-  
-          <span class="ev-nome">${ev.nome}</span>
-          <span class="ev-seta">→</span>
-        </a>
-      `).join('');
-
-      document.getElementById('tela-eventos').classList.add('ativa');
+      categoriaAberta = cat;
+      history.pushState({ cat }, '', '#' + cat);
+      document.getElementById('appbar-titulo').textContent = dados.titulo;
+      document.getElementById('titulo-pagina').textContent = dados.titulo;
+      document.getElementById('sub-pagina').textContent = 'Toque na celebração para ouvir os áudios aqui mesmo.';
+      document.getElementById('lista').innerHTML = dados.eventos.map(ev => `
+        <a class="item" href="pasta.html?id=${encodeURIComponent(idDaPasta(ev.url))}&t=${encodeURIComponent(ev.nome)}">
+          <span class="tile neutro">${IC.pasta}</span>
+          <span class="item-texto"><span class="titulo">${ev.nome}</span></span>
+          <span class="chev">${IC.chev}</span>
+        </a>`).join('');
+      window.scrollTo(0, 0);
     }
 
-    function voltarCats() {
-      document.getElementById('tela-eventos').classList.remove('ativa');
-      document.getElementById('grade-cats').style.display = 'grid';
-      document.querySelector('.rodape').style.display = 'block';
+    function voltar() {
+      if (categoriaAberta) history.back();
+      else window.location.href = 'coral.html';
     }
+
+    // gesto/botão "voltar" do celular volta para as categorias em vez de sair
+    window.addEventListener('popstate', () => {
+      const cat = location.hash.replace('#', '');
+      if (DADOS[cat]) { categoriaAberta = cat; abrirCategoriaSemHistorico(cat); }
+      else mostrarCategorias();
+    });
+    function abrirCategoriaSemHistorico(cat) {
+      const push = history.pushState; history.pushState = function () {};
+      abrirCategoria(cat); history.pushState = push;
+    }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('appbar').classList.toggle('rolado', window.scrollY > 8);
+    }, { passive: true });
+
+    const inicial = location.hash.replace('#', '');
+    if (DADOS[inicial]) { history.replaceState(null, '', location.pathname); mostrarCategorias(); abrirCategoria(inicial); }
+    else mostrarCategorias();
   </script>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>

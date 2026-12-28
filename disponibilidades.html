@@ -1,18 +1,23 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Disponibilidades</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
 
   <style>
     /* ── BOTÃO RESPOSTAS ── */
     .btn-respostas-status {
-      background: #2e7d52;
+      background: #4b5d3a;
       color: white;
     }
-    .btn-respostas-status:hover { background: #256644; }
+    .btn-respostas-status:hover { background: #37452a; }
 
     /* ── MODAL OVERLAY ── */
     .modal-status-overlay {
@@ -20,7 +25,7 @@
       position: fixed;
       top: 0; left: 0;
       width: 100%; height: 100%;
-      background: rgba(0,0,0,0.5);
+      background: rgba(15,23,42,0.5);
       justify-content: center;
       align-items: flex-start;
       z-index: 9999;
@@ -31,8 +36,8 @@
     .modal-status-overlay.aberto { display: flex; }
 
     .modal-status-box {
-      background: #eaf0f8;
-      border: 1px solid #c4d4e8;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
       border-radius: 16px;
       padding: 24px 20px;
       width: 100%;
@@ -53,7 +58,7 @@
     /* Indicador de arrastar */
     .modal-drag-handle {
       width: 40px; height: 5px;
-      background: #a0b8d0;
+      background: #e5e7eb;
       border-radius: 3px;
       margin: 0 auto 16px auto;
     }
@@ -62,7 +67,7 @@
       .modal-status-overlay {
         align-items: flex-end !important;
         padding: 0 !important;
-        background: rgba(0,0,0,0.5) !important;
+        background: rgba(15,23,42,0.5) !important;
       }
       .modal-status-box {
         max-height: 95vh !important;
@@ -84,7 +89,7 @@
     .modal-status-titulo {
       font-size: 16px;
       font-weight: 800;
-      color: #1a2e4a;
+      color: #14162b;
       text-align: center;
       margin-bottom: 16px;
     }
@@ -108,20 +113,20 @@
       border: 3px solid transparent;
     }
 
-    .badge-pendente-s  { background: #fce8d8; color: #8b3a00; }
-    .badge-pendente-s:hover  { border-color: #e8a87c; }
-    .badge-pendente-s.ativo  { border-color: #c0692b; box-shadow: 0 0 0 2px rgba(192,105,43,0.2); }
+    .badge-pendente-s  { background: #fef3c7; color: #92400e; }
+    .badge-pendente-s:hover  { border-color: #fbbf24; }
+    .badge-pendente-s.ativo  { border-color: #37452a; box-shadow: 0 0 0 2px rgba(192,105,43,0.2); }
 
-    .badge-respondeu-s { background: #d8f0e0; color: #1a4a2a; }
-    .badge-respondeu-s:hover { border-color: #7bc49a; }
-    .badge-respondeu-s.ativo { border-color: #2e8b57; box-shadow: 0 0 0 2px rgba(46,139,87,0.2); }
+    .badge-respondeu-s { background: #dcfce7; color: #15803d; }
+    .badge-respondeu-s:hover { border-color: #22c55e; }
+    .badge-respondeu-s.ativo { border-color: #16a34a; box-shadow: 0 0 0 2px rgba(46,139,87,0.2); }
 
     /* ── CARDS DE RESULTADO ── */
     .card-status {
       border-radius: 12px;
       overflow: hidden;
       margin-bottom: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+      box-shadow: 0 2px 8px rgba(15,23,42,0.09);
     }
 
     .card-status-header {
@@ -130,14 +135,14 @@
       font-weight: 700;
     }
 
-    .card-status-header.pendente { background: #e8a87c; color: #5a2d00; }
-    .card-status-header.ok       { background: #a8d5b5; color: #1a4a2a; }
+    .card-status-header.pendente { background: #fbbf24; color: #78350f; }
+    .card-status-header.ok       { background: #bbf7d0; color: #15803d; }
 
     .status-item {
       padding: 10px 14px;
       font-size: 13px;
       font-weight: 600;
-      color: #1a2e4a;
+      color: #14162b;
       border-bottom: 1px solid rgba(255,255,255,0.55);
       display: flex;
       align-items: center;
@@ -145,8 +150,8 @@
     }
 
     .status-item:last-child { border-bottom: none; }
-    .status-item.pendente-item { background: #fce8d8; }
-    .status-item.ok-item       { background: #d8f0e0; }
+    .status-item.pendente-item { background: #fef3c7; }
+    .status-item.ok-item       { background: #dcfce7; }
 
     .status-item small { font-size: 11px; color: #8b6040; font-weight: 600; }
     .status-item.ok-item small { color: #2e7050; }
@@ -155,13 +160,13 @@
       text-align: center;
       padding: 18px;
       font-size: 14px;
-      color: #7a9ec4;
+      color: #64748b;
     }
 
     .status-loading {
       text-align: center;
       padding: 20px;
-      color: #7a9ec4;
+      color: #64748b;
       font-size: 14px;
     }
 
@@ -169,8 +174,8 @@
       width: 100%;
       margin-top: 14px;
       padding: 11px;
-      background: #a0b8d0;
-      color: #1a2e4a;
+      background: #e5e7eb;
+      color: #14162b;
       border: none;
       border-radius: 10px;
       font-size: 14px;
@@ -179,14 +184,14 @@
       transition: 0.2s;
     }
 
-    .btn-fechar-status:hover { background: #8aaac2; }
+    .btn-fechar-status:hover { background: #5c6584; }
 
     .todos-responderam {
-      background: #d8f0e0;
+      background: #dcfce7;
       border-radius: 12px;
       padding: 16px;
       text-align: center;
-      color: #1a4a2a;
+      color: #15803d;
       font-weight: 700;
       font-size: 14px;
       margin-bottom: 12px;
@@ -195,50 +200,51 @@
   /* ── POPUP NOTIFICAÇÃO EDITÁVEL ── */
   .popup-notif {
     display: none; position: fixed; top: 0; left: 0;
-    width: 100%; height: 100%; background: rgba(0,0,0,0.5);
+    width: 100%; height: 100%; background: rgba(15,23,42,0.5);
     justify-content: center; align-items: center; z-index: 99999; padding: 20px;
   }
   .popup-notif.aberto { display: flex; }
   .popup-notif .caixa {
     background: white; border-radius: 16px; padding: 28px 24px;
-    width: 100%; max-width: 400px; box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+    width: 100%; max-width: 400px; box-shadow: 0 8px 32px rgba(15,23,42,0.18);
     animation: aparecer 0.25s ease;
   }
-  .popup-notif h3 { font-size: 16px; color: #1a2e4a; margin-bottom: 18px; text-align: center; }
+  .popup-notif h3 { font-size: 16px; color: #14162b; margin-bottom: 18px; text-align: center; }
   .popup-notif .campo-label {
-    font-size: 11px; font-weight: 700; color: #5a7a9a;
+    font-size: 11px; font-weight: 700; color: #6b7280;
     text-transform: uppercase; letter-spacing: 0.8px; display: block; margin-bottom: 6px;
   }
   .popup-notif input, .popup-notif .notif-textarea {
-    width: 100%; border: 1.5px solid #a0b8d0; border-radius: 10px;
+    width: 100%; border: 1.5px solid #e5e7eb; border-radius: 10px;
     padding: 12px 14px; font-size: 14px; font-family: inherit;
-    color: #1a2e4a; margin-bottom: 14px; outline: none; resize: vertical; box-sizing: border-box;
+    color: #14162b; margin-bottom: 14px; outline: none; resize: vertical; box-sizing: border-box;
   }
-  .popup-notif input:focus, .popup-notif .notif-textarea:focus { border-color: #1b4580; }
+  .popup-notif input:focus, .popup-notif .notif-textarea:focus { border-color: #4b5d3a; }
   .popup-notif .notif-textarea { min-height: 80px; }
   .popup-notif .acoes { display: flex; gap: 10px; margin-top: 4px; }
   .popup-notif .acoes button { flex: 1; margin-top: 0; padding: 12px; font-size: 14px; border-radius: 10px; }
-  .btn-enviar-notif { background: #e67e22 !important; color: white !important; }
-  .btn-cancelar-notif { background: #e0e0e0 !important; color: #333 !important; }
+  .btn-enviar-notif { background: #4b5d3a !important; color: white !important; }
+  .btn-cancelar-notif { background: #e5e7eb !important; color: #14162b !important; }
 </style>
 
 <!-- POPUP NOTIFICAÇÃO EDITÁVEL -->
 <div id="popup-notif" class="popup-notif">
   <div class="caixa">
-    <h3>🔔 Enviar lembrete</h3>
+    <h3>Enviar lembrete</h3>
     <label class="campo-label">Título</label>
     <input type="text" id="notif-titulo" maxlength="80">
     <label class="campo-label">Mensagem</label>
     <textarea class="notif-textarea" id="notif-corpo" maxlength="200"></textarea>
     <div class="acoes">
       <button class="btn-cancelar-notif" onclick="fecharPopupNotif()">Cancelar</button>
-      <button class="btn-enviar-notif" onclick="confirmarNotif()">Enviar 🔔</button>
+      <button class="btn-enviar-notif" onclick="confirmarNotif()">Enviar </button>
     </div>
   </div>
 </div>
+  <link rel="stylesheet" href="gestao.css">
 </head>
 
-<body class="admin-page" onload="iniciarDisponibilidades()">
+<body class="admin-page disp-page" onload="iniciarDisponibilidades()">
 
   <div class="admin-box">
     <h2>Disponibilidades dos Membros</h2>
@@ -246,7 +252,7 @@
     <button onclick="window.location.href='dashboard.html'" class="btn-voltar">← Voltar</button>
 
     <div id="filtros">
-      <select id="filtroMesDisp" onchange="trocarMesDisp()" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #a0b8d0; font-size:13px; background:white; color:#1a2e4a;">
+      <select id="filtroMesDisp" onchange="trocarMesDisp()" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #e5e7eb; font-size:13px; background:white; color:#14162b;">
         <option value="todos">Todos os meses</option>
       </select>
 
@@ -262,8 +268,8 @@
 
       <select id="filtroTipo" onchange="aplicarBusca()">
         <option value="todos">Cantores e Instrumental</option>
-        <option value="canta">🎤 Cantores</option>
-        <option value="instrumental">🎸 Instrumental</option>
+        <option value="canta">Cantores</option>
+        <option value="instrumental">Instrumental</option>
       </select>
 
       <div class="busca-box">
@@ -272,19 +278,19 @@
     </div>
 
     <div class="barra-acoes-disp">
-      <button class="btn-respostas-status" onclick="abrirModalStatus()">👥 Quem respondeu</button>
+      <button class="btn-respostas-status" onclick="abrirModalStatus()">Quem respondeu</button>
 
-      <button class="btn-lembrar-push" onclick="lembrarPendentes()" style="background:#e67e22;color:white;">🔔 Lembrar pendentes</button>
+      <button class="btn-lembrar-push btn-outline-brand" onclick="lembrarPendentes()">Lembrar pendentes</button>
     </div>
 
   <div id="lista-respostas"></div>
 
   <!-- Seção indisponíveis Geral Eventos — final da página -->
   <div id="secao-nenhuma-data" style="display:none; margin-top:24px;">
-    <div style="background:#c0392b; color:white; padding:12px 18px; border-radius:10px 10px 0 0; font-weight:700; font-size:14px;">
-      ❌ Não podem em nenhuma data — Geral Eventos
+    <div style="background:#dc2626; color:white; padding:12px 18px; border-radius:10px 10px 0 0; font-weight:700; font-size:14px;">
+      Não podem em nenhuma data — Geral Eventos
     </div>
-    <div id="lista-nenhuma-data" style="background:#fde8e8; border:1px solid #e74c3c; border-top:none; border-radius:0 0 10px 10px; padding:14px 18px;">
+    <div id="lista-nenhuma-data" style="background:#fee2e2; border:1px solid #ef4444; border-top:none; border-radius:0 0 10px 10px; padding:14px 18px;">
     </div>
   </div>
   </div>
@@ -294,16 +300,16 @@
     <div class="modal-status-box" id="modal-status-box">
       <div class="modal-drag-handle" id="modal-drag-handle"></div>
       <div id="modal-status-titulo-wrap" class="modal-status-titulo" style="display:flex;align-items:center;justify-content:space-between;cursor:grab;">
-        <span>👥 Status de Respostas</span>
-        <button onclick="carregarStatus()" title="Atualizar" style="background:none;border:none;font-size:18px;cursor:pointer;padding:0;margin:0;min-height:0;width:auto;line-height:1;" id="btn-refresh-status">🔄</button>
+        <span>Status de Respostas</span>
+        <button onclick="carregarStatus()" title="Atualizar" style="background:none;border:none;font-size:18px;cursor:pointer;padding:0;margin:0;min-height:0;width:auto;line-height:1;" id="btn-refresh-status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4b5d3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
       </div>
 
       <div class="resumo-status">
         <div class="resumo-badge-status badge-pendente-s" id="badge-pendente" onclick="alternarFiltroStatus('pendentes')">
-          ⏳ Pendentes: <span id="count-pendentes">—</span>
+          Pendentes: <span id="count-pendentes">—</span>
         </div>
         <div class="resumo-badge-status badge-respondeu-s" id="badge-respondeu" onclick="alternarFiltroStatus('responderam')">
-          ✅ Responderam: <span id="count-responderam">—</span>
+          Responderam: <span id="count-responderam">—</span>
         </div>
       </div>
 
@@ -353,13 +359,9 @@
     });
 
     async function iniciarDisponibilidades() {
-      const { data } = await supabase
-        .from("disponibilidades")
-        .select("mes_ref")
-        .not("mes_ref", "is", null);
+      const meses = await listarMesesRef();
 
       const select = document.getElementById("filtroMesDisp");
-      const meses = [...new Set((data || []).map(d => d.mes_ref).filter(Boolean))].sort().reverse();
 
       select.innerHTML = `<option value="todos">Todos os meses</option>`;
       meses.forEach(mes => {
@@ -442,7 +444,7 @@
     async function carregarStatus() {
       document.getElementById("conteudo-status").innerHTML = `<div class="status-loading">Carregando...</div>`;
       const btnRefresh = document.getElementById("btn-refresh-status");
-      if (btnRefresh) { btnRefresh.textContent = "⏳"; btnRefresh.disabled = true; }
+      if (btnRefresh) { btnRefresh.style.opacity = "0.35"; btnRefresh.disabled = true; }
 
       // Usa o mês atualmente selecionado no filtro
       const mesAtivo = _mesDispAtivo || document.getElementById("filtroMesDisp")?.value || null;
@@ -485,7 +487,7 @@
 
       renderizarStatus();
       const btnR = document.getElementById("btn-refresh-status");
-      if (btnR) { btnR.textContent = "🔄"; btnR.disabled = false; }
+      if (btnR) { btnR.style.opacity = "1"; btnR.disabled = false; }
     }
 
     function exibirTipo(m) {
@@ -637,6 +639,7 @@
       const btn = document.getElementById('btn-edicoes-float');
       const badge = document.getElementById('badge-edicoes');
       const nPendentes = window._edicoesPendentes.length;
+      if (!btn || !badge) return; // botão ainda não existe na página
 
       // Botão sempre visível
       btn.style.display = 'flex';
@@ -656,25 +659,25 @@
 
       const linhasEntrou = (e.entraram || []).map(item => {
         const msg = isMG
-          ? `<span style="color:#e74c3c;">❌ Não pode mais servir em: <strong>${item}</strong></span>`
-          : `<span style="color:#27ae60;">✅ Passou a poder servir em: <strong>${item}</strong></span>`;
+          ? `<span style="color:#ef4444;">❌ Não pode mais servir em: <strong>${item}</strong></span>`
+          : `<span style="color:#16a34a;">✅ Passou a poder servir em: <strong>${item}</strong></span>`;
         return `<div style="font-size:12px;margin-top:6px;">${msg}</div>`;
       }).join('');
 
       const linhasSaiu = (e.sairam || []).map(item => {
         const msg = isMG
-          ? `<span style="color:#27ae60;">✅ Voltou a poder servir em: <strong>${item}</strong></span>`
-          : `<span style="color:#e74c3c;">❌ Não pode mais servir em: <strong>${item}</strong></span>`;
+          ? `<span style="color:#16a34a;">✅ Voltou a poder servir em: <strong>${item}</strong></span>`
+          : `<span style="color:#ef4444;">❌ Não pode mais servir em: <strong>${item}</strong></span>`;
         return `<div style="font-size:12px;margin-top:6px;">${msg}</div>`;
       }).join('');
 
       const vistoHtml = visto
-        ? `<div style="margin-top:10px;font-size:11px;color:#888;font-style:italic;">
+        ? `<div style="margin-top:10px;font-size:11px;color:#94a3b8;font-style:italic;">
              ✅ Visto por <strong>${e.visto_por || '—'}</strong>
              ${e.visto_em ? '· ' + new Date(e.visto_em).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : ''}
            </div>`
         : `<button onclick="confirmarEdicaoVista('${e.id}', this)"
-             style="margin-top:12px;width:100%;padding:10px;background:#e67e22;color:white;
+             style="margin-top:12px;width:100%;padding:10px;background:#4b5d3a;color:white;
              border:none;border-radius:8px;font-size:13px;font-weight:700;
              cursor:pointer;font-family:inherit;">
              ✅ Confirmar — Vi esta alteração
@@ -682,8 +685,8 @@
 
       return `
         <div data-edicao-id="${e.id}" style="border-bottom:1px solid #dde8f0;padding:16px 0;${visto ? 'opacity:0.45;' : ''}">
-          <strong style="font-size:14px;color:#1a2e4a;">${e.nome_pessoa}</strong>
-          <span style="font-size:11px;color:#7a9ec4;margin-left:8px;">${e.ministerio}</span>
+          <strong style="font-size:14px;color:#14162b;">${e.nome_pessoa}</strong>
+          <span style="font-size:11px;color:#64748b;margin-left:8px;">${e.ministerio}</span>
           ${linhasEntrou}
           ${linhasSaiu}
           ${vistoHtml}
@@ -707,7 +710,7 @@
         .order('criado_em', { ascending: false });
 
       if (!todasEdicoes || todasEdicoes.length === 0) {
-        lista.innerHTML = '<p style="text-align:center;color:#5a7a9a;padding:20px;">Nenhuma edição este mês.</p>';
+        lista.innerHTML = '<p style="text-align:center;color:#6b7280;padding:20px;">Nenhuma edição este mês.</p>';
       } else {
         // Mantém só a edição mais recente por pessoa
         const ultimasPorPessoa = new Map();
@@ -783,13 +786,18 @@
       const agora = new Date().toISOString();
 
       // Marca todas as edições desta pessoa como vistas (não só a última)
+      // ✅ usa o MESMO mês exibido na tela (filtro ativo), não o mês-calendário real —
+      // antes, se o filtro estivesse em outro mês (ex.: Outubro), o UPDATE filtrava por
+      // mes_ref do mês atual e não achava a linha, então a confirmação nunca "colava".
       const nomePessoa = window._edicoesPendentes.find(e => e.id === id)?.nome_pessoa;
       if (nomePessoa) {
-        const mesAtual = new Date().toISOString().slice(0, 7);
+        const mesRefConfirmacao = (_mesDispAtivo && _mesDispAtivo !== 'todos')
+          ? _mesDispAtivo
+          : new Date().toISOString().slice(0, 7);
         await supabase.from('edicoes_disponibilidade')
           .update({ visto: true, visto_por: quemViu, visto_em: agora })
           .eq('nome_pessoa', nomePessoa)
-          .eq('mes_ref', mesAtual);
+          .eq('mes_ref', mesRefConfirmacao);
       } else {
         await supabase.from('edicoes_disponibilidade')
           .update({ visto: true, visto_por: quemViu, visto_em: agora })
@@ -801,7 +809,7 @@
       if (item) {
         item.style.opacity = '0.45';
         btn.replaceWith(Object.assign(document.createElement('div'), {
-          innerHTML: `<div style="margin-top:10px;font-size:11px;color:#888;font-style:italic;">✅ Visto por <strong>${quemViu}</strong> · ${new Date(agora).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`
+          innerHTML: `<div style="margin-top:10px;font-size:11px;color:#94a3b8;font-style:italic;">✅ Visto por <strong>${quemViu}</strong> · ${new Date(agora).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>`
         }));
       }
 
@@ -822,8 +830,44 @@
       document.body.style.overflow = '';
     }
 
-    carregarEdicoes();
-    carregarIndisponiveis();
+    // o botão "Editaram" fica no fim da página: carrega quando a página terminar
+    window.addEventListener('load', () => { try { carregarEdicoes(); } catch (e) {} });
+    // (carregarIndisponiveis fica num <script> mais abaixo: chamar só depois que a página carregar,
+    //  senão dá erro e o resto deste bloco — tempo real do "Editaram" — não roda)
+    window.addEventListener('load', () => { try { carregarIndisponiveis(); } catch (e) {} });
+
+    // ✅ Lista de disponibilidades se atualiza sozinha quando alguém envia ou edita
+    let _timerRecarregarDisp = null;
+    function recarregarDisponibilidadesAoVivo() {
+      clearTimeout(_timerRecarregarDisp);
+      _timerRecarregarDisp = setTimeout(async () => {
+        try {
+          if (typeof carregarRespostasComMes === 'function') await carregarRespostasComMes();
+          else if (typeof carregarRespostas === 'function') await carregarRespostas();
+          if (typeof carregarIndisponiveis === 'function') carregarIndisponiveis();
+          if (typeof _statusCarregado !== 'undefined') _statusCarregado = false;
+        } catch (e) { console.warn(e); }
+      }, 1500);
+    }
+    supabase
+      .channel('disponibilidades_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'disponibilidades' }, recarregarDisponibilidadesAoVivo)
+      .subscribe();
+    // ao voltar para a aba/janela, recarrega também
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recarregarDisponibilidadesAoVivo(); });
+
+    // ✅ Mantém o botão "Editaram" sempre atualizado sem precisar recarregar a página:
+    // 1) Realtime do Supabase avisa na hora quando alguém insere/edita/marca como visto.
+    // 2) Um intervalo de 30s serve de reforço, caso o Realtime não esteja habilitado
+    //    para essa tabela no projeto Supabase (Database → Replication).
+    supabase
+      .channel('edicoes_disponibilidade_live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'edicoes_disponibilidade' }, () => {
+        carregarEdicoes();
+      })
+      .subscribe();
+
+    setInterval(carregarEdicoes, 30000);
   </script>
 
   <script>
@@ -848,15 +892,11 @@
       const listaNenhuma = document.getElementById("lista-nenhuma-data");
       if (nenhuma && nenhuma.length > 0) {
         secNenhuma.style.display = "block";
-        listaNenhuma.innerHTML = nenhuma.map(p => `
-          <div style="display:inline-block; margin:4px 8px 4px 0; padding:6px 14px;
-            background:white; border:1px solid #e74c3c; border-radius:20px;
-            font-size:13px; font-weight:700; color:#c0392b;">
-            ${p.nome_pessoa}
-            <span style="font-size:11px; color:#7f8c8d; font-weight:400;">
-              — ${p.tipo || ""}${p.instrumento ? " · " + p.instrumento : ""}
-            </span>
-          </div>`).join("");
+        const vistos = new Set();
+        const unicos = nenhuma.filter(p => { const k = (p.nome_pessoa || "").trim().toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; });
+        unicos.sort((a, b) => (a.nome_pessoa || '').localeCompare(b.nome_pessoa || '', 'pt-BR', { sensitivity: 'base' }));
+        listaNenhuma.innerHTML = '<div class="disp-chips">' + unicos.map(p => `
+          <span class="disp-chip"><i class="disp-dot" style="background:#d92d20"></i>${p.nome_pessoa}${p.instrumento ? `<em>${p.instrumento}</em>` : (p.tipo ? `<em>${p.tipo === "canta" ? "Canta" : p.tipo === "toca" ? "Toca" : "Toca e canta"}</em>` : "")}</span>`).join("") + '</div>';
       } else {
         secNenhuma.style.display = "none";
       }
@@ -918,20 +958,20 @@
   </script>
 
   <!-- MODAL SENHA -->
-  <div id="modal-senha-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10000;align-items:center;justify-content:center;padding:20px;">
-    <div style="background:white;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.25);text-align:center;">
-      <div style="font-size:36px;margin-bottom:12px;">🔐</div>
-      <h3 style="font-size:16px;font-weight:800;color:#1a2e4a;margin-bottom:6px;">Confirmar identidade</h3>
-      <p style="font-size:13px;color:#5a7a9a;margin-bottom:20px;">Digite sua senha para registrar a confirmação</p>
+  <div id="modal-senha-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.6);z-index:10000;align-items:center;justify-content:center;padding:20px;">
+    <div style="background:white;border-radius:20px;padding:28px 24px;width:100%;max-width:360px;box-shadow:0 8px 32px rgba(15,23,42,0.25);text-align:center;">
+      <div style="width:56px;height:56px;border-radius:18px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:#eef2e8;color:#4b5d3a;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+      <h3 style="font-size:16px;font-weight:800;color:#14162b;margin-bottom:6px;">Confirmar identidade</h3>
+      <p style="font-size:13px;color:#6b7280;margin-bottom:20px;">Digite sua senha para registrar a confirmação</p>
       <input type="password" id="input-senha-confirmacao" placeholder="••••••••"
-        style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid #a0b8d0;
-        font-size:16px;color:#1a2e4a;background:#eaf0f8;margin-bottom:16px;
+        style="width:100%;padding:12px 16px;border-radius:10px;border:1.5px solid #e5e7eb;
+        font-size:16px;color:#14162b;background:#ffffff;margin-bottom:16px;
         box-sizing:border-box;text-align:center;letter-spacing:4px;"
         onkeydown="if(event.key==='Enter') confirmarSenhaModal()">
-      <div id="erro-senha" style="color:#e74c3c;font-size:12px;margin-bottom:12px;display:none;">Senha incorreta. Tente novamente.</div>
+      <div id="erro-senha" style="color:#ef4444;font-size:12px;margin-bottom:12px;display:none;">Senha incorreta. Tente novamente.</div>
       <div style="display:flex;gap:10px;">
-        <button onclick="fecharModalSenha()" style="flex:1;padding:12px;background:#e0e8f0;color:#1a2e4a;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Cancelar</button>
-        <button onclick="confirmarSenhaModal()" id="btn-confirmar-senha" style="flex:1;padding:12px;background:#e67e22;color:white;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Confirmar</button>
+        <button onclick="fecharModalSenha()" style="flex:1;padding:12px;background:#f3f4f6;color:#14162b;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Cancelar</button>
+        <button onclick="confirmarSenhaModal()" id="btn-confirmar-senha" style="flex:1;padding:12px;background:#4b5d3a;color:white;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">Confirmar</button>
       </div>
     </div>
   </div>
@@ -941,8 +981,8 @@
     <div class="modal-status-box" id="modal-edicoes-box">
       <div class="modal-drag-handle" id="modal-edicoes-handle"></div>
       <div class="modal-status-titulo" style="display:flex;align-items:center;justify-content:space-between;">
-        <span>✏️ Quem Editou</span>
-        <button onclick="fecharModalEdicoes()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#5a7a9a;padding:0;width:auto;min-height:0;">×</button>
+        <span>Quem Editou</span>
+        <button onclick="fecharModalEdicoes()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#6b7280;padding:0;width:auto;min-height:0;">×</button>
       </div>
       <div id="lista-edicoes" style="overflow-y:auto;flex:1;padding-right:4px;"></div>
 
@@ -965,18 +1005,18 @@
     #btn-edicoes-float.sem-pendentes {
       animation: none;
       opacity: 0.45;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      box-shadow: 0 2px 8px rgba(15,23,42,0.15);
     }
   </style>
   <div id="btn-edicoes-float" onclick="abrirModalEdicoes()" style="
     display:none; position:fixed; bottom:24px; right:24px; z-index:998;
-    background:#e67e22; color:white; border-radius:50px;
+    background:#4b5d3a; color:white; border-radius:50px;
     padding:12px 18px; font-size:13px; font-weight:800;
     cursor:pointer; align-items:center; gap:8px; font-family:inherit;
     transition: opacity 0.3s ease;
   ">
-    ✏️ Editaram
-    <span id="badge-edicoes" style="background:white;color:#e67e22;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800;">0</span>
+    Editaram
+    <span id="badge-edicoes" style="background:white;color:#4b5d3a;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800;">0</span>
   </div>
 
   <script src="sidebar.js"></script>

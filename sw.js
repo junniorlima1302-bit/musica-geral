@@ -1,12 +1,19 @@
-const CACHE_NAME = 'musica-geral-v2';
+const CACHE_NAME = 'musica-geral-v66';
 
 const ARQUIVOS = [
   '/',
   '/index.html',
   '/style.css',
+  '/ui.css',
+  '/gestao.css',
+  '/visualizador.html',
   '/app.js',
+  '/dialogo.js',
   '/supabase.js',
   '/manifest.json',
+  '/drive-config.js',
+  '/backings.html',
+  '/pasta.html',
   '/icon-192.png',
   '/icon-512.png'
 ];

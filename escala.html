@@ -3,194 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Escala</title>
+  <title>Escala do Mês — Música Geral</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      min-height: 100vh;
-      background: linear-gradient(135deg, #e8f0fa 0%, #c5d8f0 100%);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: flex-start;
-      padding: 30px 20px;
-      font-family: 'Nunito', sans-serif;
-    }
-
-    .topo-selecao { text-align: center; margin-bottom: 24px; width: 100%; max-width: 700px; }
-    .topo-selecao h1 { font-size: 22px; font-weight: 800; color: #1a2e4a; letter-spacing: 1px; }
-
-    .filtro-ano {
-      display: flex; align-items: center; justify-content: center;
-      gap: 12px; margin-bottom: 24px; width: 100%; max-width: 700px;
-    }
-    .btn-ano {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1.5px solid #a0b8d0; background: white; color: #1a2e4a;
-      font-size: 16px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: 0.2s; font-family: 'Nunito', sans-serif; padding: 0; margin: 0;
-    }
-    .btn-ano:hover { background: #eaf0f8; border-color: #1b4580; }
-    .btn-ano:disabled { opacity: 0.3; cursor: not-allowed; }
-    .ano-atual { font-size: 20px; font-weight: 800; color: #1a2e4a; min-width: 60px; text-align: center; }
-
-    .grade-meses {
-      display: grid; grid-template-columns: repeat(6, 1fr);
-      gap: 8px; width: 100%; max-width: 700px;
-    }
-    .btn-mes {
-      background: white; border: 1.5px solid #a0b8d0; border-radius: 14px;
-      padding: 22px 10px; display: flex; flex-direction: column;
-      align-items: center; gap: 6px; cursor: pointer;
-      transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(27,69,128,0.08);
-      font-family: 'Nunito', sans-serif;
-    }
-    .btn-mes:hover { background: #eaf0f8; border-color: #1b4580; transform: translateY(-2px); box-shadow: 0 6px 18px rgba(27,69,128,0.15); }
-    .btn-mes:active { transform: translateY(0); }
-    .btn-mes .nome { font-size: 13px; font-weight: 800; color: #1a2e4a; }
-    .btn-mes.sem-escala { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
-    .btn-mes.mes-atual { border-color: #1b4580; background: #eaf0f8; }
-    .btn-mes.mes-atual .nome { color: #1b4580; }
-
-    .rodape-selecao { margin-top: 28px; }
-    .btn-voltar-inicio {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 12px 28px; background: white; border: 1.5px solid #a0b8d0;
-      border-radius: 30px; color: #1a2e4a; font-size: 14px; font-weight: 700;
-      font-family: 'Nunito', sans-serif; cursor: pointer; transition: all 0.2s;
-      box-shadow: 0 2px 8px rgba(27,69,128,0.08);
-    }
-    .btn-voltar-inicio:hover { background: #eaf0f8; border-color: #1b4580; }
-
-    /* ── IFRAME ORIGINAL INTACTO ── */
-    .iframe-page-wrap {
-      display: none; position: fixed; inset: 0;
-      flex-direction: column; background: #f0f2f5;
-      font-family: Arial, sans-serif; z-index: 999;
-    }
-    .iframe-page-wrap.aberto { display: flex; }
-    .topo {
-      display: flex; align-items: center; padding: 10px 16px;
-      background: white; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-      gap: 12px; flex-shrink: 0;
-    }
-    .topo h2 { color: #1b4580; font-size: 15px; flex: 1; text-align: center; margin: 0; }
-    .topo button {
-      width: auto; padding: 6px 14px; margin: 0; font-size: 13px;
-      border-radius: 8px; background: none; color: #1b4580; border: none;
-      cursor: pointer; font-weight: 600;
-    }
-    .topo button:hover { text-decoration: underline; background: none; }
-    .iframe-wrap {
-      flex: 1; overflow: hidden; -webkit-overflow-scrolling: touch;
-      background: white; position: relative;
-    }
-    iframe {
-      width: 100%; height: calc(100% + 30px);
-      border: none; min-width: 600px; margin-top: -30px;
-    }
-    .iframe-loading {
-      position: absolute; inset: 0;
-      background: linear-gradient(135deg, #e8f0fa 0%, #c5d8f0 100%);
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 14px; z-index: 10; transition: opacity 0.4s ease;
-    }
-    .iframe-loading.oculto { opacity: 0; pointer-events: none; }
-    .iframe-spinner {
-      width: 38px; height: 38px; border: 3px solid #c4d4e8;
-      border-top-color: #1b4580; border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    .iframe-loading p {
-      font-size: 14px; font-weight: 600; color: #3a5272;
-      animation: pulse-txt 1.4s ease-in-out infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes pulse-txt { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-
-    /* ── MENSAGEM BLOQUEIO ── */
-    .msg-bloqueio {
-      text-align: center; padding: 32px 20px;
-      background: white; border-radius: 20px;
-      box-shadow: 0 4px 16px rgba(27,69,128,0.1);
-      max-width: 320px; width: 100%;
-    }
-    .msg-bloqueio .icone { font-size: 48px; margin-bottom: 14px; }
-    .msg-bloqueio h3 { font-size: 18px; font-weight: 800; color: #1a2e4a; margin: 0 0 8px; }
-    .msg-bloqueio p { font-size: 13px; color: #5a7a9a; line-height: 1.6; margin: 0; }
-
-    @media (max-width: 600px) {
-      body { padding: 24px 14px; }
-      .topo-selecao h1 { font-size: 19px; }
-      .grade-meses { gap: 8px; grid-template-columns: repeat(4, 1fr); }
-      .btn-mes { padding: 16px 8px; border-radius: 12px; }
-      .btn-mes .nome { font-size: 12px; }
-    }
-
-    @media (max-width: 768px) {
-
-  .iframe-wrap {
-    overflow: auto;
-  }
-
-  iframe {
-    min-width: unset;
-
-    width: 160%;
-    height: 160%;
-
-    transform: scale(0.62);
-    transform-origin: top left;
-
-    margin-top: -15px;
-  }
-}
-  </style>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="pub">
 
-  <div class="topo-selecao">
-    <h1>📋 Escala do Mês</h1>
-  </div>
+  <header class="appbar" id="appbar">
+    <button class="appbar-btn" onclick="voltarInicio()" aria-label="Voltar">
+      <svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="appbar-titulo">Escala do Mês</h2>
+    <span></span>
+  </header>
 
-  <div class="filtro-ano" style="position:relative;justify-content:center;">
-    <button class="btn-voltar" onclick="history.back()" style="position:absolute;left:0;">← Voltar</button>
-    <button class="btn-ano" id="btn-ano-prev" onclick="mudarAno(-1)">‹</button>
-    <span class="ano-atual" id="ano-label">2026</span>
-    <button class="btn-ano" onclick="mudarAno(1)">›</button>
-  </div>
-
-  <div class="grade-meses" id="grade-meses"></div>
-
-
-  <!-- IFRAME ORIGINAL -->
-  <div class="iframe-page-wrap" id="iframe-page-wrap">
-    <div class="topo">
-      <button onclick="fecharIframe()">← Voltar</button>
-      <h2 id="iframe-titulo">Escala do Mês</h2>
-      <div style="width:80px"></div>
+  <main class="pagina">
+    <div class="pagina-cabecalho">
+      <p class="eyebrow">Música Geral Fortaleza</p>
+      <h1>Escala do Mês</h1>
+      <p>Escolha o mês para ver quem serve em cada compromisso.</p>
     </div>
-    <div class="iframe-wrap">
-      <div class="iframe-loading" id="iframe-loading">
-        <div class="iframe-spinner"></div>
-        <p>Carregando escala...</p>
-      </div>
-      <iframe id="iframe-escala" src=""
-        onload="document.getElementById('iframe-loading').classList.add('oculto')">
-      </iframe>
-    </div>
-  </div>
 
-  <!-- POPUP BLOQUEIO -->
-  <div id="popup-bloqueio" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:20px;">
-    <div class="msg-bloqueio">
-      <div class="icone" id="bloqueio-icone">🔒</div>
+    <div class="ano-seletor">
+      <button id="btn-ano-prev" onclick="mudarAno(-1)" aria-label="Ano anterior">
+        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="ano" id="ano-label">2026</span>
+      <button onclick="mudarAno(1)" aria-label="Próximo ano">
+        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="meses" id="grade-meses">
+      <div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div>
+      <div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div>
+    </div>
+
+  </main>
+
+  <!-- AVISO (bottom sheet) -->
+  <div class="sheet-fundo" id="popup-bloqueio" onclick="if(event.target===this)fecharBloqueio()">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-icone" id="bloqueio-icone"></div>
       <h3 id="bloqueio-titulo">Escala em Construção</h3>
       <p id="bloqueio-texto">A escala deste mês ainda está sendo preparada.</p>
-      <button onclick="document.getElementById('popup-bloqueio').style.display='none'" style="margin-top:20px;padding:12px 28px;background:#1b4580;color:white;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;">Fechar</button>
+      <button class="btn btn-primario" onclick="fecharBloqueio()">Entendi</button>
     </div>
   </div>
 
@@ -215,48 +77,46 @@
         12: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=12955142&single=true',
       }
     };
+    const HALLELUYA_PADRAO = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1457402506&single=true';
 
     let ESCALAS_BANCO = {};
     let ESCALAS = {};
 
-    const MESES = [
-      { num: 1,  nome: 'Janeiro'   },
-      { num: 2,  nome: 'Fevereiro' },
-      { num: 3,  nome: 'Março'     },
-      { num: 4,  nome: 'Abril'     },
-      { num: 5,  nome: 'Maio'      },
-      { num: 6,  nome: 'Junho'     },
-      { num: 7,  nome: 'Julho'     },
-      { num: 0, nome: 'Halleluya', url: ESCALAS['halleluya'] || 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1457402506&single=true', fixo: true },
-      { num: 8,  nome: 'Agosto'    },
-      { num: 9,  nome: 'Setembro'  },
-      { num: 10, nome: 'Outubro'   },
-      { num: 11, nome: 'Novembro'  },
-      { num: 12, nome: 'Dezembro'  },
-    ];
+    const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
     const ANO_MIN = 2026;
     let anoAtual = new Date().getFullYear();
     const mesAtual = new Date().getMonth() + 1;
     let escalasLiberadas = {};
 
+    const ICONES = {
+      lock:  '<svg class="ui-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+      clock: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      build: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+      star:  '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+      chev:  '<svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+    };
+
     async function carregarConfig() {
-      const { data } = await supabase
-        .from('configuracoes')
-        .select('escalas_liberadas, links_escalas')
-        .eq('id', 2)
-        .single();
-      escalasLiberadas = data?.escalas_liberadas || {};
-      ESCALAS_BANCO = data?.links_escalas || {};
+      try {
+        const { data } = await supabase
+          .from('configuracoes')
+          .select('escalas_liberadas, links_escalas')
+          .eq('id', 2)
+          .single();
+        escalasLiberadas = data?.escalas_liberadas || {};
+        ESCALAS_BANCO = data?.links_escalas || {};
+      } catch (e) { console.warn(e); }
       // Mescla: banco tem prioridade sobre hardcoded
-      ESCALAS = { ...ESCALAS_FIXAS };
+      ESCALAS = JSON.parse(JSON.stringify(ESCALAS_FIXAS));
       Object.keys(ESCALAS_BANCO).forEach(ano => {
+        if (ano === 'halleluya') return;
         if (!ESCALAS[ano]) ESCALAS[ano] = {};
         Object.keys(ESCALAS_BANCO[ano] || {}).forEach(mes => {
           if (ESCALAS_BANCO[ano][mes]) ESCALAS[ano][mes] = ESCALAS_BANCO[ano][mes];
         });
       });
-      if (ESCALAS_BANCO['halleluya']) ESCALAS['halleluya'] = ESCALAS_BANCO['halleluya'];
+      ESCALAS['halleluya'] = ESCALAS_BANCO['halleluya'] || HALLELUYA_PADRAO;
       renderizarGrade();
     }
 
@@ -264,101 +124,115 @@
       const novoAno = anoAtual + delta;
       if (novoAno < ANO_MIN) return;
       anoAtual = novoAno;
-      document.getElementById('btn-ano-prev').disabled = anoAtual <= ANO_MIN;
       renderizarGrade();
+    }
+
+    // Mesma regra de liberação de antes — só que calculada antes do clique,
+    // para mostrar o status em cada mês.
+    function avaliar(num, fixo) {
+      if (fixo) {
+        if (escalasLiberadas['halleluya'] === true) return { ok: true };
+        return { ok: false, icone: 'lock', pill: ['off', 'Indisponível'], titulo: 'Não disponível', texto: 'Esta escala não está disponível no momento.' };
+      }
+
+      const hoje = new Date();
+      const diaHoje = hoje.getDate();
+      const anoHoje = hoje.getFullYear();
+      const proximoMes = mesAtual === 12 ? 1 : mesAtual + 1;
+      const anoProximo = mesAtual === 12 ? anoHoje + 1 : anoHoje;
+      const liberadosDoAno = escalasLiberadas[anoAtual] || {};
+      const liberado = liberadosDoAno[num] === true;
+
+      const ehPassadoOuAtual = (anoAtual < anoHoje) || (anoAtual === anoHoje && num <= mesAtual);
+      if (ehPassadoOuAtual) {
+        if (liberado) return { ok: true };
+        return { ok: false, icone: 'lock', pill: ['off', 'Indisponível'], titulo: 'Escala ainda não está disponível', texto: 'Aguarde a liberação pela coordenação.' };
+      }
+
+      if (num === proximoMes && anoAtual === anoProximo) {
+        if (liberado) return { ok: true };
+        if (diaHoje <= 20) {
+          return { ok: false, icone: 'clock', pill: ['espera', 'Aguardando'], titulo: 'Aguardando compromissos', texto: 'Os compromissos deste mês ainda não foram definidos. Aguarde!' };
+        }
+        return { ok: false, icone: 'build', pill: ['espera', 'Em preparo'], titulo: 'Escala em construção', texto: 'A escala está sendo preparada. Disponível em breve!' };
+      }
+
+      if (liberado) return { ok: true };
+      return { ok: false, icone: 'clock', pill: ['espera', 'Aguardando'], titulo: 'Aguardando compromissos', texto: 'Os compromissos deste mês ainda não foram definidos. Aguarde!' };
     }
 
     function renderizarGrade() {
       document.getElementById('ano-label').textContent = anoAtual;
       document.getElementById('btn-ano-prev').disabled = anoAtual <= ANO_MIN;
       const escalasDoAno = ESCALAS[anoAtual] || {};
-      const liberadosDoAno = escalasLiberadas[anoAtual] || {};
-      const grade = document.getElementById('grade-meses');
+      const ehAnoCorrente = anoAtual === new Date().getFullYear();
 
-      grade.innerHTML = MESES.map(m => {
-        const url = m.fixo ? m.url : escalasDoAno[m.num];
-        const temUrl = !!url;
-        const ehMesAtual = m.num === mesAtual && anoAtual === new Date().getFullYear();
-        return `
-          <button
-            class="btn-mes ${!temUrl ? 'sem-escala' : ''} ${ehMesAtual ? 'mes-atual' : ''}"
-            onclick="${temUrl ? `clicarMes(${m.num}, '${url}', '${m.nome}', ${!!m.fixo})` : ''}"
-          >
-            <span class="nome">${m.nome}</span>
-            ${!temUrl ? '<span style="font-size:10px;color:#a0b8d0;">Sem escala</span>' : ''}
+      document.getElementById('grade-meses').innerHTML = MESES.map((nome, i) => {
+        const num = i + 1;
+        const url = escalasDoAno[num];
+        const atual = ehAnoCorrente && num === mesAtual;
+        if (!url) {
+          return `<button class="mes vazio" disabled>
+            <span class="mes-num">${String(num).padStart(2, '0')}</span>
+            <span class="mes-nome">${nome}</span>
+            <span class="pill off">Sem escala</span>
           </button>`;
-      }).join('');
-    }
-
-    function clicarMes(num, url, nome, fixo) {
-      // Halleluya — verifica se está liberado
-      if (fixo) {
-        const liberadoHal = escalasLiberadas['halleluya'] === true;
-        if (liberadoHal) { abrirEscala(url, nome); return; }
-        mostrarBloqueio('🔒', 'Não disponível', 'Esta escala não está disponível no momento.');
-        return;
-      }
-
-      const hoje = new Date();
-      const diaHoje = hoje.getDate();
-      const anoHoje = hoje.getFullYear();
-
-      // Mês seguinte ao atual
-      const proximoMes = mesAtual === 12 ? 1 : mesAtual + 1;
-      const anoProximo = mesAtual === 12 ? anoHoje + 1 : anoHoje;
-
-      // Meses anteriores ou igual ao atual: verifica se foi liberado
-      const ehPassadoOuAtual = (anoAtual < anoHoje) ||
-        (anoAtual === anoHoje && num <= mesAtual);
-
-      if (ehPassadoOuAtual) {
-        const liberadosDoAno = escalasLiberadas[anoAtual] || {};
-        const liberado = liberadosDoAno[num] === true;
-        if (liberado) { abrirEscala(url, nome + ' ' + anoAtual); return; }
-        // Mês atual ou passado mas não liberado — mostra bloqueado
-        mostrarBloqueio('🔒', 'Escala Ainda Não Está Disponível', 'Aguarde a liberação pela coordenação.');
-        return;
-      }
-
-      // Mês seguinte: lógica de datas
-      if (num === proximoMes && anoAtual === anoProximo) {
-        // Admin pode sempre liberar manualmente
-        const liberadosDoAno = escalasLiberadas[anoAtual] || {};
-        if (liberadosDoAno[num] === true) { abrirEscala(url, nome + ' ' + anoAtual); return; }
-
-        if (diaHoje <= 20) {
-          mostrarBloqueio('⏳', 'Aguardando Compromissos', 'Os compromissos deste mês ainda não foram definidos. Aguarde!');
-        } else {
-          mostrarBloqueio('🔨', 'Escala em Construção', 'A escala está sendo preparada. Disponível em breve!');
         }
-        return;
-      }
+        const st = avaliar(num, false);
+        const pill = st.ok ? '' : `<span class="pill ${st.pill[0]}">${st.pill[1]}</span>`;
+        return `<button class="mes ${atual ? 'atual' : ''}" onclick="clicarMes(${num})">
+          <span class="mes-num">${atual ? 'ESTE MÊS' : String(num).padStart(2, '0')}</span>
+          <span class="mes-nome">${nome}</span>
+          ${pill}
+        </button>`;
+      }).join('');
 
-      // Demais meses futuros
-      const liberadosDoAno = escalasLiberadas[anoAtual] || {};
-      if (liberadosDoAno[num] === true) { abrirEscala(url, nome + ' ' + anoAtual); return; }
-      mostrarBloqueio('⏳', 'Aguardando Compromissos', 'Os compromissos deste mês ainda não foram definidos. Aguarde!');
+      // Festival Halleluya: cartão discreto junto dos meses
+      const stH = avaliar(0, true);
+      document.getElementById('grade-meses').insertAdjacentHTML('beforeend', `
+        <button class="mes especial-mes" onclick="clicarHalleluya()">
+          <span class="mes-num">FESTIVAL</span>
+          <span class="mes-nome">Halleluya</span>
+          ${stH.ok ? '' : `<span class="pill ${stH.pill[0]}">${stH.pill[1]}</span>`}
+        </button>`);
     }
 
-    function mostrarBloqueio(icone, titulo, texto) {
-      document.getElementById('bloqueio-icone').textContent = icone;
-      document.getElementById('bloqueio-titulo').textContent = titulo;
-      document.getElementById('bloqueio-texto').textContent = texto;
-      document.getElementById('popup-bloqueio').style.display = 'flex';
+    function clicarMes(num) {
+      const st = avaliar(num, false);
+      const url = (ESCALAS[anoAtual] || {})[num];
+      if (st.ok) abrirEscala(url, MESES[num - 1] + ' ' + anoAtual);
+      else mostrarBloqueio(st);
+    }
+
+    function clicarHalleluya() {
+      const st = avaliar(0, true);
+      if (st.ok) abrirEscala(ESCALAS['halleluya'], 'Halleluya');
+      else mostrarBloqueio(st);
+    }
+
+    function mostrarBloqueio(st) {
+      document.getElementById('bloqueio-icone').innerHTML = ICONES[st.icone] || ICONES.lock;
+      document.getElementById('bloqueio-titulo').textContent = st.titulo;
+      document.getElementById('bloqueio-texto').textContent = st.texto;
+      document.getElementById('popup-bloqueio').classList.add('aberto');
+    }
+    function fecharBloqueio() {
+      document.getElementById('popup-bloqueio').classList.remove('aberto');
     }
 
     function abrirEscala(url, titulo) {
-      document.getElementById('iframe-loading').classList.remove('oculto');
-      document.getElementById('iframe-escala').src = '';
-      document.getElementById('iframe-titulo').textContent = 'Escala — ' + titulo;
-      document.getElementById('iframe-escala').src = url;
-      document.getElementById('iframe-page-wrap').classList.add('aberto');
+      const q = new URLSearchParams({ u: url, t: 'Escala — ' + titulo, b: 'escala.html' });
+      window.location.href = 'visualizador.html?' + q.toString();
     }
 
-    function fecharIframe() {
-      document.getElementById('iframe-page-wrap').classList.remove('aberto');
-      document.getElementById('iframe-escala').src = '';
+    function voltarInicio() {
+      if (document.referrer && document.referrer.indexOf(location.origin) === 0 && history.length > 1) history.back();
+      else window.location.href = 'index.html';
     }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('appbar').classList.toggle('rolado', window.scrollY > 8);
+    }, { passive: true });
 
     carregarConfig();
   </script>

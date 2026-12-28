@@ -1,27 +1,32 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
+  <script src="dialogo.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login</title>
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#1b4580">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       min-height: 100vh;
-      background: linear-gradient(135deg, #e8f0fa 0%, #c5d8f0 100%);
+      background: linear-gradient(135deg, #f3f4f6 0%, #f9fafb 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 30px 20px;
-      font-family: 'Nunito', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
     .topo {
@@ -32,19 +37,19 @@
     .topo h1 {
       font-size: 26px;
       font-weight: 800;
-      color: #1a2e4a;
+      color: #14162b;
       letter-spacing: 1px;
     }
 
     .topo p {
       font-size: 13px;
-      color: #5a7a9a;
+      color: #6b7280;
       margin-top: 6px;
     }
 
     .card {
-      background: #eaf0f8;
-      border: 1px solid #c4d4e8;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
       border-radius: 20px;
       padding: 32px 28px;
       width: 100%;
@@ -57,7 +62,7 @@
       display: block;
       font-size: 11px;
       font-weight: 700;
-      color: #5a7a9a;
+      color: #6b7280;
       text-transform: uppercase;
       letter-spacing: 0.8px;
       margin-bottom: 7px;
@@ -67,11 +72,11 @@
       width: 100%;
       padding: 14px 16px;
       background: rgba(255,255,255,0.7);
-      border: 1px solid #a0b8d0;
+      border: 1px solid #e5e7eb;
       border-radius: 10px;
-      color: #1a2e4a;
+      color: #14162b;
       font-size: 16px;
-      font-family: 'Nunito', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       transition: 0.2s;
       outline: none;
       margin: 0;
@@ -79,10 +84,10 @@
       display: block;
     }
 
-    .campo input::placeholder { color: #a0b8d0; }
+    .campo input::placeholder { color: #e5e7eb; }
 
     .campo input:focus {
-      border-color: #7a9ec4;
+      border-color: #64748b;
       background: rgba(255,255,255,0.9);
       box-shadow: 0 0 0 3px rgba(27,69,128,0.1);
     }
@@ -91,21 +96,21 @@
       width: 100%;
       padding: 16px;
       background: white;
-      color: #1b4580;
+      color: #4b5d3a;
       border: none;
       border-radius: 12px;
       font-size: 16px;
       font-weight: 800;
-      font-family: 'Nunito', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       cursor: pointer;
       margin-top: 8px;
       transition: 0.2s;
     }
 
     .btn-entrar:hover {
-      background: #eef3fb;
+      background: #f9fafb;
       transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      box-shadow: 0 6px 20px rgba(15,23,42,0.15);
     }
 
     .btn-esqueci {
@@ -113,17 +118,17 @@
       text-align: center;
       margin-top: 14px;
       font-size: 13px;
-      color: #7a9ec4;
+      color: #64748b;
       cursor: pointer;
       background: none;
       border: none;
       width: 100%;
-      font-family: 'Nunito', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       transition: 0.2s;
       padding: 4px;
     }
 
-    .btn-esqueci:hover { color: #1b4580; background: none; }
+    .btn-esqueci:hover { color: #4b5d3a; background: none; }
 
     .rodape {
       margin-top: 24px;
@@ -136,12 +141,12 @@
       gap: 7px;
       padding: 12px 28px;
       background: rgba(27,69,128,0.08);
-      border: 1px solid #a0b8d0;
+      border: 1px solid #e5e7eb;
       border-radius: 30px;
-      color: #1b4580;
+      color: #4b5d3a;
       font-size: 14px;
       font-weight: 600;
-      font-family: 'Nunito', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       cursor: pointer;
       transition: all 0.2s;
       text-decoration: none;
@@ -149,8 +154,8 @@
 
     .btn-voltar:hover {
       background: rgba(255,255,255,0.4);
-      color: #1a2e4a;
-      border-color: #7a9ec4;
+      color: #14162b;
+      border-color: #64748b;
     }
 
     /* ===== CELULAR ===== */
@@ -171,17 +176,17 @@
     }
   </style>
 </head>
-<body>
+<body class="pub auth">
 
   <div class="topo">
-    <h1>MÚSICA GERAL FORTALEZA</h1>
+    <h1>Música Geral Fortaleza</h1>
     <p>Área restrita da coordenação</p>
   </div>
 
   <div class="card">
     <div class="campo">
-      <label>Email</label>
-      <input type="email" id="email" placeholder="seu@email.com" autocomplete="email">
+      <label>Usuário</label>
+      <input type="text" id="email" placeholder="nome@musicageral.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
     </div>
 
     <div class="campo">
@@ -194,7 +199,7 @@
   </div>
 
   <div class="rodape">
-    <a class="btn-voltar" onclick="window.location.href='index.html'">🏠 Voltar ao Início</a>
+    <a class="btn-voltar" onclick="window.location.href='index.html'">← Voltar ao início</a>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
@@ -205,15 +210,20 @@
     async function verificarSessao() {
       const { data } = await supabase.auth.getSession();
       if (data.session) {
-        window.location.href = "dashboard.html";
+        window.location.href = (sessionStorage.getItem('voltar_whatsapp') ? 'whatsapp.html' : 'dashboard.html');
       }
     }
     verificarSessao();
 
     async function esqueceuSenha() {
-      const email = document.getElementById("email").value.trim();
+      const email = normalizarLogin(document.getElementById("email").value);
       if (!email) {
-        alert("Digite seu email acima antes de clicar em esqueci minha senha.");
+        alert("Digite seu usuário acima antes de clicar em esqueci minha senha.");
+        return;
+      }
+      // Logins @musicageral.com não têm caixa de e-mail: a nova senha é feita por um administrador
+      if (email.endsWith("@" + DOMINIO_LOGIN)) {
+        alert("Seu login não tem e-mail para receber a redefinição.\n\nPeça a um administrador da coordenação para redefinir a sua senha.");
         return;
       }
       const { error } = await supabase.auth.resetPasswordForEmail(email, {

@@ -528,10 +528,12 @@ async function primeiraMensagem(m, meus) {
 // a resposta é a um disparo que pede as datas? (o citado; sem citação, o último da semana)
 async function disparoDeDatas(m, meus) {
   const citada = m.context && m.context.id;
-  const [d] = await W.db(`whatsapp_destinatarios?select=id,com:whatsapp_comunicacoes(tipo,filtro,contexto)&membro_id=in.(${meus.map(encodeURIComponent).join(',')})&` +
+  const [d] = await W.db(`whatsapp_destinatarios?select=id,com:whatsapp_comunicacoes(tipo,filtro,contexto,modelo)&membro_id=in.(${meus.map(encodeURIComponent).join(',')})&` +
     (citada ? `message_id=eq.${encodeURIComponent(citada)}` : `enviado_em=gte.${haMin(7 * 24 * 60)}&order=enviado_em.desc&limit=1`));
   const com = d && d.com;
   if (!com || (com.contexto && com.contexto.coral)) return false;
+  // pelo nome do modelo também: disparo manual de mg_datas saía como mensagem comum
+  if (/^mg_(datas|disponibilidade|pend|novo_compromisso)/.test((com.modelo && com.modelo.nome) || '')) return true;
   return com.tipo === 'disponibilidade' || (com.tipo === 'lembrete' && !!com.filtro && com.filtro.tipo === 'pendentes');
 }
 // por escrito: pede para ver/enviar as datas, ou já diz quando pode

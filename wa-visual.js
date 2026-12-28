@@ -37,7 +37,7 @@
       i.classList.toggle('wv-fora', some);
       if (!some) n++;
     });
-    $('wz-transm').classList.toggle('wv-fora', filtro === 'respondeu');
+    $('wz-transm').classList.toggle('wv-fora', filtro !== 'listas');
     $('wz-lista').classList.toggle('wv-fora', filtro === 'listas');
     const vazio = filtro === 'respondeu' && !n ? 'Nenhuma resposta nova a disparo.'
       : filtro === 'listas' && !$('wz-transm').children.length ? 'Nenhuma lista. Crie em Disparos.' : '';
@@ -96,6 +96,23 @@
   $('wz-painel').addEventListener('click', alternar);
   setInterval(alternar, 300); // o envio limpa o campo sem disparar evento
 
+  texto.after(emo);
+
+  /* ───────── TEMA: claro (padrão) ou escuro ───────── */
+  const SOL = 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19';
+  const LUA = 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z';
+  $('wv-nova').insertAdjacentHTML('beforebegin', '<button type="button" id="wv-tema"></button>');
+  let escuro = false;
+  try { escuro = localStorage.getItem('wv-tema') === 'escuro'; } catch (e) {}
+  function tema() {
+    document.body.classList.toggle('wv-escuro', escuro);
+    $('wv-tema').innerHTML = ico(escuro ? SOL : LUA, 20);
+    $('wv-tema').title = escuro ? 'Usar tema claro' : 'Usar tema escuro';
+    $('wv-tema').setAttribute('aria-label', $('wv-tema').title);
+  }
+  $('wv-tema').onclick = () => { escuro = !escuro; try { localStorage.setItem('wv-tema', escuro ? 'escuro' : 'claro'); } catch (e) {} tema(); };
+  tema();
+
   /* ───────── estado da conversa aberta ───────── */
   function cabecalho() {
     const aberta = !$('wz-cab').hidden, lista = !$('wz-opcoes').hidden, pronto = !$('wz-rodape').hidden;
@@ -119,11 +136,22 @@
     if (centro && centro.textContent === 'Selecione uma conversa.') { msgs.innerHTML = inicio; return; }
     const hoje = dataBr(new Date()), ontem = dataBr(new Date(Date.now() - 864e5));
     msgs.querySelectorAll('.wz-dia').forEach(d => { if (d.textContent === hoje) d.textContent = 'Hoje'; else if (d.textContent === ontem) d.textContent = 'Ontem'; });
+    msgs.querySelectorAll('.wz-cita:not([data-q])').forEach(q => {
+      q.dataset.q = '1';
+      const trecho = q.textContent.slice(0, 40), dona = q.closest('.wz-b');
+      const original = [...msgs.querySelectorAll('.wz-b')].find(x => x !== dona && x.textContent.replace(q.textContent, '').startsWith(trecho));
+      const minha = original ? original.classList.contains('minha') : !dona.classList.contains('minha');
+      q.classList.toggle('deles', !minha);
+      q.prepend(Object.assign(document.createElement('b'), { className: 'wv-autor', textContent: minha ? 'Música Geral Fortaleza' : nome.textContent }));
+    });
     msgs.querySelectorAll('.wz-b.minha:not([data-bt])').forEach(b => {
       b.dataset.bt = '1';
       const html = b.innerHTML.replace(/\n\n((?:\[[^\]\n<]{1,25}\] ?)+)(?=<span class="wz-meta)/, (x, lista) =>
         `<span class="wv-botoes">${[...lista.matchAll(/\[([^\]]+)\]/g)].map(m => `<span>${m[1]}</span>`).join('')}</span>`);
-      if (html !== b.innerHTML && !b.querySelector('audio')) { b.innerHTML = html; const bts = b.querySelector('.wv-botoes'); if (bts) b.append(bts); }
+      if (html !== b.innerHTML && !b.querySelector('audio')) {
+        b.innerHTML = html.replace(/\n\n(Música Geral Fortaleza)(?=\s*<span class="wz-meta)/, '<span class="wv-rodape">$1</span>');
+        const bts = b.querySelector('.wv-botoes'); if (bts) b.append(bts);
+      }
     });
   }
   new MutationObserver(arrumar).observe(msgs, { childList: true });
@@ -281,6 +309,119 @@
     ${F} .wa-contato .wa-campo{grid-column:1/-1}
     ${F} .wa-contato>div:nth-of-type(1){grid-column:2/-1}
     ${F} .wa-contato [data-salvar]{grid-column:1/3}
+  }
+  </style>`);
+
+  const rabisco = encodeURIComponent(decodeURIComponent(notas).replace('#8a7a66', '#ffffff').replace('stroke-opacity=".13"', 'stroke-opacity=".055"'));
+  const D = 'html body.wz-app.wz-app.wv-escuro:has(.admin-box.conversando)';
+  document.head.insertAdjacentHTML('beforeend', `<style id="wv-compacto">
+  /* fonte do aparelho e letras menores */
+  ${F},${F} :is(div,span,small,b,p,button,input,textarea,select,a,h2,h3,label){font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif!important}
+  ${F} #wz{grid-template-columns:minmax(290px,350px) minmax(0,1fr)}
+  ${F} #wz .wz-topo{padding:10px 12px 6px 16px;font-size:18px}
+  ${F} #wz .wz-topo b{flex:1}
+  ${F} #wv-tema,${F} #wv-nova{display:flex;width:34px!important;height:34px;align-items:center;justify-content:center;border-radius:50%;padding:0!important}
+  ${F} #wv-tema:hover{background:rgba(128,128,128,.18)}
+  ${F} #wz .wz-busca input{height:32px;font-size:13px!important}
+  ${F} #wz .wz-busca svg{top:11px}
+  ${F} #wv-filtros button{padding:4px 11px!important;font-size:12.5px}
+  ${F} #wz .wz-item{height:62px;gap:11px;padding-left:12px}
+  ${F} #wz .wz-foto{width:42px;height:42px;font-size:14px}
+  ${F} #wz .wz-resumo>b{font-size:14px;font-weight:600}
+  ${F} #wz .wz-resumo small{font-size:12.5px;line-height:18px}
+  ${F} #wz .wz-hora{margin-left:-11px;padding:12px 12px 0 11px;font-size:11px}
+  ${F} #wz .wz-item:has(.wz-resp) .wz-hora::after{width:9px;height:9px;margin-top:8px}
+  ${F} #wz .wz-resp{font-size:10.5px}
+  ${F} #wz-transm{max-height:none;flex:1;border:0}
+  ${F} #wz .wz-cab{min-height:52px;padding:6px 14px}
+  ${F} #wz .wz-cab .wz-foto{width:36px;height:36px;font-size:13px}
+  ${F} #wz-nome{font-size:14px}
+  ${F} #wv-status{font-size:11.5px}
+  ${F} #wv-modelo{padding:5px 11px!important;font-size:12.5px}
+  ${F} #wz .wz-msgs{padding:12px 5%}
+  ${F} #wz .wz-b{font-size:13.5px;line-height:18px;padding:6px 9px;border-radius:10px}
+  ${F} #wz .wz-meta{font-size:10.5px}
+  ${F} #wz .wz-dia{font-size:11.5px;padding:4px 10px}
+  ${F} #wz .wz-cita{margin-bottom:4px;padding:5px 9px;border-left:3px solid #e8793a;font-size:12.5px;line-height:17px;max-height:56px;overflow:hidden;white-space:normal}
+  ${F} #wz .wz-cita.deles{border-left-color:#00a884}
+  .wv-autor{display:block;font-size:12px;color:#d9651f} .wz-cita.deles .wv-autor{color:#008069}
+  .wv-rodape{display:block;margin-top:6px;font-size:12px;opacity:.6}
+  .wv-botoes{margin:6px -9px -6px} .wv-botoes span{padding:8px;font-weight:500}
+  .wv-botoes span::before{content:"↩";margin-right:7px}
+
+  /* caixa de digitar: +, campo com o emoji à direita, botão verde */
+  ${F} #wz .wz-rodape{padding:7px 10px}
+  ${F} #wz #wz-clipe{flex-basis:36px;width:36px!important;height:36px}
+  ${F} #wz .wz-linha textarea{height:36px;padding:8px 42px 8px 14px!important;border-radius:18px!important;font-size:13.5px!important;line-height:20px}
+  ${F} #wz #wz-emo{flex:0 0 36px;width:36px!important;height:36px;margin-left:-44px!important;margin-right:4px!important;background:none!important}
+  ${F} #wz #wz-mic,${F} #wz #wz-enviar{flex:0 0 36px;width:36px!important;min-width:36px;height:36px!important;background:#21c063!important;color:#fff!important}
+  ${F} #wz #wz-mic svg{width:19px;height:19px}
+  ${F} #wv-anexar button{font-size:13.5px}
+
+  /* tema escuro da tela de conversas */
+  ${D}{color-scheme:dark;background:#161717}
+  ${D} .admin-box{background:#161717!important}
+  ${D} #wz-barra{background:#1c1e1f;border-color:#2c2f30}
+  ${D} #wz-barra button{color:#a8abac;background:none}
+  ${D} #wz-barra button:hover{background:#2a2c2d;color:#fff}
+  ${D} #wz-barra button.ativo{background:#103529;color:#7ae3a7}
+  ${D} #wz-barra button.ativo svg{background:none}
+  ${D} #wz{background:#161717}
+  ${D} #wz .wz-esq{background:#161717;border-color:#2c2f30}
+  ${D} #wz .wz-topo,${D} #wz .wz-resumo>b,${D} #wz-nome{color:#fafafa}
+  ${D} #wz #wv-tema,${D} #wz #wv-nova{color:#e9edef}
+  ${D} #wz #wv-nova{background:#21c063;color:#0b1410}
+  ${D} #wz .wz-busca input{background:#2a2c2d!important;color:#fafafa}
+  ${D} #wv-filtros button{background:none!important;border:1px solid #3a3d3e;color:#a8abac}
+  ${D} #wv-filtros button.ativo{background:#103529!important;border-color:#103529;color:#b5f5cf}
+  ${D} #wz .wz-item{background:none}
+  ${D} #wz .wz-item:hover{background:#242626} ${D} #wz .wz-item.ativo{background:#2e3031}
+  ${D} #wz .wz-resumo,${D} #wz .wz-hora{border-color:#2a2c2d}
+  ${D} #wz .wz-resumo small,${D} #wz .wz-hora,${D} #wv-status,${D} .wz-centro,${D} #wv-nada{color:#9a9d9e}
+  ${D} #wz .wz-item:has(.wz-resp) .wz-hora,${D} #wv-status.ok{color:#21c063}
+  ${D} #wz .wz-resp{background:#103529;color:#7ae3a7}
+  ${D} #wz .wz-dir{background:#0d0f0f}
+  ${D} #wz .wz-cab{background:#161717;border-color:#2c2f30}
+  ${D} #wz .wz-volta{color:#fafafa}
+  ${D} #wv-modelo{background:#242626!important;border-color:#3a3d3e!important;color:#21c063}
+  ${D} #wz .wz-msgs{background:#0d0f0f url("data:image/svg+xml,${rabisco}")}
+  ${D} .wv-inicio h3{color:#e9edef} ${D} .wv-inicio{color:#9a9d9e}
+  ${D} #wz .wz-dia{background:#1f2122;color:#c3c6c7}
+  ${D} #wz .wz-b{background:#242626;color:#fafafa}
+  ${D} #wz .wz-b.minha{background:#144d37}
+  ${D} #wz .wz-b:not(.minha):first-child::before,${D} #wz .wz-b.minha+.wz-b:not(.minha)::before,${D} #wz .wz-dia+.wz-b:not(.minha)::before{border-color:#242626 transparent transparent transparent}
+  ${D} #wz .wz-b.minha:first-child::before,${D} #wz .wz-b:not(.minha)+.wz-b.minha::before,${D} #wz .wz-dia+.wz-b.minha::before{border-color:#144d37 transparent transparent transparent}
+  ${D} #wz .wz-b a{color:#53d68a}
+  ${D} #wz .wz-meta{color:rgba(255,255,255,.55)} ${D} #wz .wz-meta .lida{color:#53bdeb}
+  ${D} #wz .wz-cita{background:rgba(0,0,0,.25);color:#c3c6c7}
+  ${D} .wv-autor{color:#ff9a63} ${D} .wz-cita.deles .wv-autor{color:#21c063}
+  ${D} .wv-botoes span{border-color:rgba(255,255,255,.12);color:#21c063}
+  ${D} #wz .wz-reac{background:#242626}
+  ${D} #wz .wz-rodape{background:#0d0f0f}
+  ${D} #wz .wz-linha textarea{background:#242626!important;color:#fafafa}
+  ${D} #wz #wz-clipe,${D} #wz #wz-emo{color:#c3c6c7!important}
+  ${D} #wz #wz-mic,${D} #wz #wz-enviar{color:#0b1410!important}
+  ${D} #wz-painel{background:#1c1e1f;border-radius:10px}
+  ${D} #wv-anexar{background:#242626} ${D} #wv-anexar button{color:#fafafa} ${D} #wv-anexar button:hover{background:#333536}
+  ${D} #wz-citando,${D} #wz-grav{background:#242626;color:#e9edef}
+  ${D} .wz-aviso{color:#e9c46a}
+  ${D} #wz-um-fundo .wa-modal{background:#1f2122;color:#fafafa}
+  ${D} #wz-um-fundo :is(h3,label){color:#fafafa!important}
+  ${D} #wz-um-fundo :is(select,input[data-k]){background:#2a2c2d!important;border-color:#3a3d3e!important;color:#fafafa}
+  ${D} #um-previa{background:#144d37!important;color:#fafafa}
+  ${D} #wz-um-fundo .wa-btn.sec{background:#333536;border-color:#333536;color:#fafafa}
+
+  @media(max-width:800px){
+    ${F} #wz{grid-template-columns:100%}
+    ${F} #wz .wz-item{height:66px}
+    ${F} #wz .wz-resumo>b{font-size:15px}
+    ${F} #wz .wz-resumo small{font-size:13px}
+    ${F} #wz .wz-b{font-size:14.5px;line-height:19px}
+    ${F} #wz .wz-busca input,${F} #wz .wz-linha textarea{font-size:16px!important}
+    ${F} #wz #wz-clipe{flex-basis:36px;width:36px!important}
+    ${F} #wz #wz-emo{flex-basis:36px;width:36px!important}
+    ${F} #wv-modelo{width:36px!important;height:36px;padding:0!important}
+    ${D} #wz-barra{border-top:1px solid #2c2f30}
   }
   </style>`);
 })();

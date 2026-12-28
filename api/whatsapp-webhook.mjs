@@ -207,7 +207,7 @@ async function interpretar(m, conteudo) {
   if (!fora && await A.atender({ m, conteudo, meus, porAudio })) return;
 
   // o pedido do link é respondido sempre, mesmo sem disparo recente
-  if (!fora && (t === 'enviar disponibilidade' || t === 'enviar datas' || t === 'informar datas' || t === 'atualizar datas' || t === 'responder')) {
+  if (!fora && (t === 'enviar disponibilidade' || t === 'enviar datas' || t === 'informar datas' || t === 'atualizar datas' || t === 'responder' || t === 'ver datas')) {
     return falar(`Informe suas datas pelo aplicativo: ${W.APP_URL.replace(/\/$/, '')}/identificacao.html`);
   }
 

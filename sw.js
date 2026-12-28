@@ -1,4 +1,4 @@
-const CACHE_NAME = 'musica-geral-v66';
+const CACHE_NAME = 'musica-geral-v67';
 
 const ARQUIVOS = [
   '/',

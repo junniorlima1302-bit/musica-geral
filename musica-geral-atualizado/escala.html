@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escala do Mês — Música Geral</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="pub">
+
+  <header class="appbar" id="appbar">
+    <button class="appbar-btn" onclick="voltarInicio()" aria-label="Voltar">
+      <svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="appbar-titulo">Escala do Mês</h2>
+    <span></span>
+  </header>
+
+  <main class="pagina">
+    <div class="pagina-cabecalho">
+      <p class="eyebrow">Música Geral Fortaleza</p>
+      <h1>Escala do Mês</h1>
+      <p>Escolha o mês para ver quem serve em cada compromisso.</p>
+    </div>
+
+    <div class="ano-seletor">
+      <button id="btn-ano-prev" onclick="mudarAno(-1)" aria-label="Ano anterior">
+        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="ano" id="ano-label">2026</span>
+      <button onclick="mudarAno(1)" aria-label="Próximo ano">
+        <svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="meses" id="grade-meses">
+      <div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div>
+      <div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div><div class="skel" style="height:84px"></div>
+    </div>
+
+  </main>
+
+  <!-- AVISO (bottom sheet) -->
+  <div class="sheet-fundo" id="popup-bloqueio" onclick="if(event.target===this)fecharBloqueio()">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-icone" id="bloqueio-icone"></div>
+      <h3 id="bloqueio-titulo">Escala em Construção</h3>
+      <p id="bloqueio-texto">A escala deste mês ainda está sendo preparada.</p>
+      <button class="btn btn-primario" onclick="fecharBloqueio()">Entendi</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script src="supabase.js"></script>
+
+  <script>
+    // Links hardcoded (anos anteriores) + banco (anos novos)
+    const ESCALAS_FIXAS = {
+      2026: {
+        1:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=730728701&single=true',
+        2:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=988997767&single=true',
+        3:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=648709550&single=true',
+        4:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=2143851099&single=true',
+        5:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=0&single=true',
+        6:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=490700562&single=true',
+        7:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1572787071&single=true',
+        8:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1581535435&single=true',
+        9:  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=421089766&single=true',
+        10: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1851774441&single=true',
+        11: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1895725809&single=true',
+        12: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=12955142&single=true',
+      }
+    };
+    const HALLELUYA_PADRAO = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTagfHmQa28E6o31u3zpBc_PukU8TasS5EaB3nmcgPSB5yorbdvegDIqZhHUBkP586uSRWJNZiTKdJ3/pubhtml?gid=1457402506&single=true';
+
+    let ESCALAS_BANCO = {};
+    let ESCALAS = {};
+
+    const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+    const ANO_MIN = 2026;
+    let anoAtual = new Date().getFullYear();
+    const mesAtual = new Date().getMonth() + 1;
+    let escalasLiberadas = {};
+
+    const ICONES = {
+      lock:  '<svg class="ui-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+      clock: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      build: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+      star:  '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+      chev:  '<svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+    };
+
+    async function carregarConfig() {
+      try {
+        const { data } = await supabase
+          .from('configuracoes')
+          .select('escalas_liberadas, links_escalas')
+          .eq('id', 2)
+          .single();
+        escalasLiberadas = data?.escalas_liberadas || {};
+        ESCALAS_BANCO = data?.links_escalas || {};
+      } catch (e) { console.warn(e); }
+      // Mescla: banco tem prioridade sobre hardcoded
+      ESCALAS = JSON.parse(JSON.stringify(ESCALAS_FIXAS));
+      Object.keys(ESCALAS_BANCO).forEach(ano => {
+        if (ano === 'halleluya') return;
+        if (!ESCALAS[ano]) ESCALAS[ano] = {};
+        Object.keys(ESCALAS_BANCO[ano] || {}).forEach(mes => {
+          if (ESCALAS_BANCO[ano][mes]) ESCALAS[ano][mes] = ESCALAS_BANCO[ano][mes];
+        });
+      });
+      ESCALAS['halleluya'] = ESCALAS_BANCO['halleluya'] || HALLELUYA_PADRAO;
+      renderizarGrade();
+    }
+
+    function mudarAno(delta) {
+      const novoAno = anoAtual + delta;
+      if (novoAno < ANO_MIN) return;
+      anoAtual = novoAno;
+      renderizarGrade();
+    }
+
+    // Mesma regra de liberação de antes — só que calculada antes do clique,
+    // para mostrar o status em cada mês.
+    function avaliar(num, fixo) {
+      if (fixo) {
+        if (escalasLiberadas['halleluya'] === true) return { ok: true };
+        return { ok: false, icone: 'lock', pill: ['off', 'Indisponível'], titulo: 'Não disponível', texto: 'Esta escala não está disponível no momento.' };
+      }
+
+      const hoje = new Date();
+      const diaHoje = hoje.getDate();
+      const anoHoje = hoje.getFullYear();
+      const proximoMes = mesAtual === 12 ? 1 : mesAtual + 1;
+      const anoProximo = mesAtual === 12 ? anoHoje + 1 : anoHoje;
+      const liberadosDoAno = escalasLiberadas[anoAtual] || {};
+      const liberado = liberadosDoAno[num] === true;
+
+      const ehPassadoOuAtual = (anoAtual < anoHoje) || (anoAtual === anoHoje && num <= mesAtual);
+      if (ehPassadoOuAtual) {
+        if (liberado) return { ok: true };
+        return { ok: false, icone: 'lock', pill: ['off', 'Indisponível'], titulo: 'Escala ainda não está disponível', texto: 'Aguarde a liberação pela coordenação.' };
+      }
+
+      if (num === proximoMes && anoAtual === anoProximo) {
+        if (liberado) return { ok: true };
+        if (diaHoje <= 20) {
+          return { ok: false, icone: 'clock', pill: ['espera', 'Aguardando'], titulo: 'Aguardando compromissos', texto: 'Os compromissos deste mês ainda não foram definidos. Aguarde!' };
+        }
+        return { ok: false, icone: 'build', pill: ['espera', 'Em preparo'], titulo: 'Escala em construção', texto: 'A escala está sendo preparada. Disponível em breve!' };
+      }
+
+      if (liberado) return { ok: true };
+      return { ok: false, icone: 'clock', pill: ['espera', 'Aguardando'], titulo: 'Aguardando compromissos', texto: 'Os compromissos deste mês ainda não foram definidos. Aguarde!' };
+    }
+
+    function renderizarGrade() {
+      document.getElementById('ano-label').textContent = anoAtual;
+      document.getElementById('btn-ano-prev').disabled = anoAtual <= ANO_MIN;
+      const escalasDoAno = ESCALAS[anoAtual] || {};
+      const ehAnoCorrente = anoAtual === new Date().getFullYear();
+
+      document.getElementById('grade-meses').innerHTML = MESES.map((nome, i) => {
+        const num = i + 1;
+        const url = escalasDoAno[num];
+        const atual = ehAnoCorrente && num === mesAtual;
+        if (!url) {
+          return `<button class="mes vazio" disabled>
+            <span class="mes-num">${String(num).padStart(2, '0')}</span>
+            <span class="mes-nome">${nome}</span>
+            <span class="pill off">Sem escala</span>
+          </button>`;
+        }
+        const st = avaliar(num, false);
+        const pill = st.ok ? '' : `<span class="pill ${st.pill[0]}">${st.pill[1]}</span>`;
+        return `<button class="mes ${atual ? 'atual' : ''}" onclick="clicarMes(${num})">
+          <span class="mes-num">${atual ? 'ESTE MÊS' : String(num).padStart(2, '0')}</span>
+          <span class="mes-nome">${nome}</span>
+          ${pill}
+        </button>`;
+      }).join('');
+
+      // Festival Halleluya: cartão discreto junto dos meses
+      const stH = avaliar(0, true);
+      document.getElementById('grade-meses').insertAdjacentHTML('beforeend', `
+        <button class="mes especial-mes" onclick="clicarHalleluya()">
+          <span class="mes-num">FESTIVAL</span>
+          <span class="mes-nome">Halleluya</span>
+          ${stH.ok ? '' : `<span class="pill ${stH.pill[0]}">${stH.pill[1]}</span>`}
+        </button>`);
+    }
+
+    function clicarMes(num) {
+      const st = avaliar(num, false);
+      const url = (ESCALAS[anoAtual] || {})[num];
+      if (st.ok) abrirEscala(url, MESES[num - 1] + ' ' + anoAtual);
+      else mostrarBloqueio(st);
+    }
+
+    function clicarHalleluya() {
+      const st = avaliar(0, true);
+      if (st.ok) abrirEscala(ESCALAS['halleluya'], 'Halleluya');
+      else mostrarBloqueio(st);
+    }
+
+    function mostrarBloqueio(st) {
+      document.getElementById('bloqueio-icone').innerHTML = ICONES[st.icone] || ICONES.lock;
+      document.getElementById('bloqueio-titulo').textContent = st.titulo;
+      document.getElementById('bloqueio-texto').textContent = st.texto;
+      document.getElementById('popup-bloqueio').classList.add('aberto');
+    }
+    function fecharBloqueio() {
+      document.getElementById('popup-bloqueio').classList.remove('aberto');
+    }
+
+    function abrirEscala(url, titulo) {
+      const q = new URLSearchParams({ u: url, t: 'Escala — ' + titulo, b: 'escala.html' });
+      window.location.href = 'visualizador.html?' + q.toString();
+    }
+
+    function voltarInicio() {
+      if (document.referrer && document.referrer.indexOf(location.origin) === 0 && history.length > 1) history.back();
+      else window.location.href = 'index.html';
+    }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('appbar').classList.toggle('rolado', window.scrollY > 8);
+    }, { passive: true });
+
+    carregarConfig();
+  </script>
+
+</body>
+</html>

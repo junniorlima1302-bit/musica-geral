@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escala — Coral Shalom</title>
+  <meta name="theme-color" content="#3a3f4b">
+  <script>
+    // A escala do coral agora abre no visualizador (que não trava nem fecha ao dar zoom).
+    // Esta página continua existindo só para os links antigos funcionarem.
+    (function () {
+      var q = new URLSearchParams({
+        u: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQecXIRozekwDMq7KIDGhRF0yOnKY3rZqqQZI3JZzVjYy5_f4k0I7qvXdSfNqc1cCKuZmmHjaLMFBOX/pubhtml?gid=0&single=true',
+        t: 'Escala — Coral Shalom',
+        b: 'coral.html'
+      });
+      location.replace('visualizador.html?' + q.toString());
+    })();
+  </script>
+</head>
+<body style="background:#f4f5f1"></body>
+</html>

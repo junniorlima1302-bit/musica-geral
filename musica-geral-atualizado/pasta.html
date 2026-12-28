@@ -1,0 +1,726 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Áudios — Música Geral</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <meta name="theme-color" content="#3a3f4b">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  >
+
+  <style>
+    .faixa {
+      background: #fff;
+      border: 1px solid #e6e7e3;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .faixa-tit {
+      font-size: 15px;
+      font-weight: 700;
+      color: #131722;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .faixa audio {
+      width: 100%;
+      height: 40px;
+      display: block;
+    }
+
+    .faixa-erro {
+      font-size: 12px;
+      color: #b42318;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .faixa.com-erro .faixa-erro {
+      display: block;
+    }
+
+    .pasta-drive {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4b5d3a;
+      text-decoration: none;
+    }
+
+    .aviso-pasta {
+      text-align: center;
+      color: #6b7280;
+      padding: 24px 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ─────────────────────────────
+       SUBPASTAS
+    ───────────────────────────── */
+
+    .subpastas-titulo {
+      font-size: 13px;
+      font-weight: 700;
+      color: #6b7280;
+      margin: 4px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .subpasta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      background: #fff;
+      border: 1px solid #e6e7e3;
+      border-radius: 14px;
+      text-decoration: none;
+      color: #131722;
+    }
+
+    .subpasta-icone {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f2ee;
+      flex-shrink: 0;
+    }
+
+    .subpasta-nome {
+      flex: 1;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .subpasta-seta {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .audios-titulo {
+      font-size: 13px;
+      font-weight: 700;
+      color: #6b7280;
+      margin: 22px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+  </style>
+</head>
+
+<body class="pub">
+
+  <header class="appbar" id="appbar">
+
+    <button
+      class="appbar-btn"
+      onclick="voltar()"
+      aria-label="Voltar"
+    >
+      <svg class="ui-icon" viewBox="0 0 24 24">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </button>
+
+    <h2 class="appbar-titulo" id="appbar-titulo">
+      Áudios
+    </h2>
+
+    <span></span>
+
+  </header>
+
+  <main class="pagina">
+
+    <div class="pagina-cabecalho">
+
+      <p class="eyebrow">
+        Música Geral Fortaleza
+      </p>
+
+      <h1 id="titulo-pagina">
+        Áudios
+      </h1>
+
+      <p id="sub-pagina">
+        Toque em play para ouvir aqui mesmo.
+      </p>
+
+    </div>
+
+    <div id="conteudo"></div>
+
+  </main>
+
+  <script src="drive-config.js"></script>
+
+  <script>
+
+    const PARAMS = new URLSearchParams(location.search);
+
+    const PASTA_ID = PARAMS.get('id') || '';
+
+    const TITULO = PARAMS.get('t') || 'Áudios';
+
+
+    /* ─────────────────────────────
+       FUNÇÕES AUXILIARES
+    ───────────────────────────── */
+
+    const esc = t =>
+      String(t == null ? '' : t).replace(
+        /[&<>"']/g,
+        c => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[c])
+      );
+
+
+    const semExtensao = n =>
+      String(n || '').replace(
+        /\.(mp3|m4a|wav|ogg|aac|flac)$/i,
+        ''
+      );
+
+
+    document.getElementById('appbar-titulo').textContent = TITULO;
+
+    document.getElementById('titulo-pagina').textContent = TITULO;
+
+
+    /* ─────────────────────────────
+       VOLTAR
+    ───────────────────────────── */
+
+    function voltar() {
+
+      if (history.length > 1) {
+        history.back();
+      } else {
+        window.location.href = 'index.html';
+      }
+
+    }
+
+
+    /* ─────────────────────────────
+       AVISO
+    ───────────────────────────── */
+
+    function aviso(html) {
+
+      document.getElementById('conteudo').innerHTML =
+        `<div class="aviso-pasta">${html}</div>`;
+
+    }
+
+
+    /* ─────────────────────────────
+       IDENTIFICAR ÁUDIO
+    ───────────────────────────── */
+
+    function ehAudio(arquivo) {
+
+      const nome = String(
+        arquivo.name || ''
+      ).toLowerCase();
+
+      return (
+        (arquivo.mimeType || '').startsWith('audio/') ||
+        /\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(nome)
+      );
+
+    }
+
+
+    /* ─────────────────────────────
+       LISTAR CONTEÚDO DA PASTA
+    ───────────────────────────── */
+
+    async function listarArquivos() {
+
+      /*
+       * Antes o sistema buscava somente arquivos de áudio.
+       *
+       * Agora buscamos TODOS os itens diretamente
+       * dentro da pasta.
+       *
+       * Assim conseguimos identificar:
+       *
+       * - arquivos de áudio
+       * - subpastas
+       */
+
+      const q =
+        `'${PASTA_ID}' in parents and trashed = false`;
+
+      const arquivos = [];
+
+      let token = '';
+
+
+      do {
+
+        const params = {
+
+          q,
+
+          fields:
+            'nextPageToken,files(id,name,mimeType)',
+
+          orderBy: 'folder,name',
+
+          pageSize: '200',
+
+          key: DRIVE_API_KEY
+
+        };
+
+
+        if (token) {
+
+          params.pageToken = token;
+
+        }
+
+
+        const r = await fetch(
+          'https://www.googleapis.com/drive/v3/files?' +
+          new URLSearchParams(params)
+        );
+
+
+        if (!r.ok) {
+
+          throw new Error(
+            'Google Drive respondeu ' + r.status
+          );
+
+        }
+
+
+        const j = await r.json();
+
+
+        arquivos.push(
+          ...(j.files || [])
+        );
+
+
+        token =
+          j.nextPageToken || '';
+
+
+      } while (token);
+
+
+      return arquivos;
+
+    }
+
+
+    /* ─────────────────────────────
+       RENDERIZAR SUBPASTAS
+    ───────────────────────────── */
+
+    function renderizarPastas(pastas) {
+
+      if (!pastas.length) {
+        return '';
+      }
+
+
+      let html = `
+
+        <div class="subpastas-titulo">
+          Pastas
+        </div>
+
+      `;
+
+
+      html += pastas.map(pasta => {
+
+        const link =
+          `pasta.html?id=${encodeURIComponent(pasta.id)}` +
+          `&t=${encodeURIComponent(pasta.name)}`;
+
+
+        return `
+
+          <a
+            class="subpasta"
+            href="${link}"
+          >
+
+            <span class="subpasta-icone">
+
+              <svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                style="width:22px;height:22px;"
+              >
+                <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2H19.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/>
+              </svg>
+
+            </span>
+
+
+            <span class="subpasta-nome">
+
+              ${esc(pasta.name)}
+
+            </span>
+
+
+            <svg
+              class="ui-icon subpasta-seta"
+              viewBox="0 0 24 24"
+            >
+              <path d="M9 6l6 6-6 6"/>
+            </svg>
+
+          </a>
+
+        `;
+
+      }).join('');
+
+
+      return html;
+
+    }
+
+
+    /* ─────────────────────────────
+       RENDERIZAR ÁUDIOS
+    ───────────────────────────── */
+
+    function renderizarAudios(audios) {
+
+      if (!audios.length) {
+        return '';
+      }
+
+
+      let html = '';
+
+
+      html += `
+
+        <div class="audios-titulo">
+          Áudios
+        </div>
+
+      `;
+
+
+      html += audios.map(a => {
+
+        const src =
+          `https://www.googleapis.com/drive/v3/files/` +
+          `${encodeURIComponent(a.id)}` +
+          `?alt=media&key=${encodeURIComponent(DRIVE_API_KEY)}`;
+
+
+        return `
+
+          <section class="faixa">
+
+            <div class="faixa-tit">
+              ${esc(semExtensao(a.name))}
+            </div>
+
+
+            <audio
+              controls
+              preload="none"
+              src="${src}"
+            ></audio>
+
+
+            <div class="faixa-erro">
+
+              Não foi possível tocar aqui.
+              Confira se o arquivo está como
+              "Qualquer pessoa com o link".
+
+            </div>
+
+          </section>
+
+        `;
+
+      }).join('');
+
+
+      return html;
+
+    }
+
+
+    /* ─────────────────────────────
+       RENDERIZAR TUDO
+    ───────────────────────────── */
+
+    function renderizar(arquivos) {
+
+      const pastaLink =
+        `https://drive.google.com/drive/folders/` +
+        `${encodeURIComponent(PASTA_ID)}`;
+
+
+      /*
+       * Separa as pastas dos arquivos de áudio.
+       */
+
+      const pastas = arquivos
+        .filter(
+          arquivo =>
+            arquivo.mimeType ===
+            'application/vnd.google-apps.folder'
+        )
+        .sort((a, b) =>
+          a.name.localeCompare(
+            b.name,
+            'pt-BR',
+            { sensitivity: 'base' }
+          )
+        );
+
+
+      const audios = arquivos
+        .filter(ehAudio)
+        .sort((a, b) =>
+          a.name.localeCompare(
+            b.name,
+            'pt-BR',
+            { sensitivity: 'base' }
+          )
+        );
+
+
+      /*
+       * Nada encontrado.
+       */
+
+      if (!pastas.length && !audios.length) {
+
+        aviso(`
+
+          Nenhum áudio ou pasta nesta pasta.
+
+          <br>
+
+          <a
+            class="pasta-drive"
+            href="${pastaLink}"
+            target="_blank"
+            rel="noopener"
+          >
+            Abrir a pasta no Drive
+          </a>
+
+        `);
+
+        return;
+
+      }
+
+
+      /*
+       * Monta o conteúdo.
+       */
+
+      let html = '';
+
+
+      /*
+       * Primeiro aparecem as subpastas.
+       */
+
+      html += renderizarPastas(pastas);
+
+
+      /*
+       * Depois aparecem os áudios.
+       */
+
+      html += renderizarAudios(audios);
+
+
+      /*
+       * Link para abrir a pasta original no Drive.
+       */
+
+      html += `
+
+        <a
+          class="pasta-drive"
+          href="${pastaLink}"
+          target="_blank"
+          rel="noopener"
+        >
+          Abrir a pasta no Drive
+        </a>
+
+      `;
+
+
+      document.getElementById(
+        'conteudo'
+      ).innerHTML = html;
+
+
+      /*
+       * Erro de reprodução:
+       * mostra a mensagem somente
+       * no áudio que apresentou problema.
+       */
+
+      document
+        .querySelectorAll('#conteudo audio')
+        .forEach(el => {
+
+          el.addEventListener(
+            'error',
+            () => {
+
+              const faixa =
+                el.closest('.faixa');
+
+              if (faixa) {
+                faixa.classList.add(
+                  'com-erro'
+                );
+              }
+
+            }
+          );
+
+        });
+
+    }
+
+
+    /* ─────────────────────────────
+       SOMENTE UM ÁUDIO POR VEZ
+    ───────────────────────────── */
+
+    document.addEventListener(
+      'play',
+      e => {
+
+        document
+          .querySelectorAll('audio')
+          .forEach(a => {
+
+            if (a !== e.target) {
+              a.pause();
+            }
+
+          });
+
+      },
+      true
+    );
+
+
+    /* ─────────────────────────────
+       INICIALIZAÇÃO
+    ───────────────────────────── */
+
+    (async () => {
+
+      /*
+       * Validação da pasta.
+       */
+
+      if (
+        !PASTA_ID ||
+        !/^[\w-]{10,}$/.test(PASTA_ID)
+      ) {
+
+        aviso(
+          'Pasta não encontrada.'
+        );
+
+        return;
+
+      }
+
+
+      /*
+       * Validação da API Key.
+       */
+
+      if (
+        !DRIVE_API_KEY ||
+        DRIVE_API_KEY.startsWith('COLE_')
+      ) {
+
+        aviso(
+          'A chave do Google Drive ainda não foi configurada (arquivo drive-config.js).'
+        );
+
+        return;
+
+      }
+
+
+      try {
+
+        const arquivos =
+          await listarArquivos();
+
+
+        renderizar(arquivos);
+
+
+      } catch (e) {
+
+        console.error(e);
+
+
+        aviso(
+          'Não foi possível carregar os áudios agora. Tente novamente em instantes.'
+        );
+
+      }
+
+    })();
+
+  </script>
+
+</body>
+</html>

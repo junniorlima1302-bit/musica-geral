@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backings — Música Geral</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="pub">
+
+  <header class="appbar" id="appbar">
+    <button class="appbar-btn" onclick="window.location.href='index.html'" aria-label="Voltar">
+      <svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="appbar-titulo">Backings</h2>
+    <span></span>
+  </header>
+
+  <main class="pagina">
+    <div class="pagina-cabecalho">
+      <p class="eyebrow">Música Geral Fortaleza</p>
+      <h1>Backings</h1>
+      <p>Toque em uma pasta para ouvir os áudios aqui mesmo.</p>
+    </div>
+    <div class="lista" id="lista"></div>
+  </main>
+
+  <script src="drive-config.js"></script>
+  <script>
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const lista = document.getElementById('lista');
+
+    function aviso(texto) {
+      lista.innerHTML = `<div style="text-align:center;color:#6b7280;padding:24px 12px;">${esc(texto)}</div>`;
+    }
+
+    function itemHtml(pasta) {
+      return `
+        <a class="item" href="pasta.html?id=${encodeURIComponent(pasta.id)}&t=${encodeURIComponent(pasta.nome)}">
+          <span class="tile neutro">
+            <svg class="ui-icon" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+          </span>
+          <span class="item-texto"><span class="titulo">${esc(pasta.nome)}</span></span>
+          <span class="chev"><svg class="ui-icon sm" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        </a>`;
+    }
+
+    // Lista todas as subpastas diretas da pasta raiz (com paginação)
+    async function listarPastasRaiz() {
+      const q = `'${BACKINGS_RAIZ}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`;
+      const pastas = [];
+      let token = '';
+      do {
+        const params = { q, fields: 'nextPageToken,files(id,name)', orderBy: 'name', pageSize: '200', key: DRIVE_API_KEY };
+        if (token) params.pageToken = token;
+        const r = await fetch('https://www.googleapis.com/drive/v3/files?' + new URLSearchParams(params));
+        if (!r.ok) throw new Error('Google Drive respondeu ' + r.status);
+        const j = await r.json();
+        pastas.push(...(j.files || []));
+        token = j.nextPageToken || '';
+      } while (token);
+      return pastas
+        .map(f => ({ id: f.id, nome: f.name }))
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true, sensitivity: 'base' }));
+    }
+
+    (async () => {
+      if (!DRIVE_API_KEY || DRIVE_API_KEY.startsWith('COLE_')) {
+        return aviso('A chave do Google Drive ainda não foi configurada (arquivo drive-config.js).');
+      }
+      try {
+        const pastas = await listarPastasRaiz();
+        if (!pastas.length) return aviso('Nenhuma pasta de backing encontrada.');
+        lista.innerHTML = pastas.map(itemHtml).join('');
+      } catch (e) {
+        console.error(e);
+        aviso('Não foi possível carregar as pastas agora. Tente novamente em instantes.');
+      }
+    })();
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('appbar').classList.toggle('rolado', window.scrollY > 8);
+    }, { passive: true });
+  </script>
+</body>
+</html>

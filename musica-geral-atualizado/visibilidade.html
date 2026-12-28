@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <script src="dialogo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visibilidade</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .secao-wrap { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,0.10); margin-top: 16px; }
+    .secao-header { background: #64748b; padding: 12px 16px; }
+    .secao-header h3 { color: #14162b; font-size: 14px; margin: 0; font-weight: 700; }
+    .secao-body { background: #f3f4f6; padding: 14px; }
+
+    /* Abas */
+    .abas { display: flex; gap: 10px; margin-bottom: 20px; }
+    .aba {
+      flex: 1; padding: 12px; border-radius: 10px;
+      border: 2px solid #64748b; background: transparent;
+      color: #14162b; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: 0.2s; text-align: center;
+      font-family: 'Plus Jakarta Sans', sans-serif; margin: 0;
+    }
+    .aba.ativa { background: #64748b; }
+    .aba:hover { background: rgba(122,158,196,0.3); }
+    .painel { display: none; }
+    .painel.ativo { display: block; }
+
+    /* Visibilidade */
+    .grade-vis { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px; }
+    .btn-vis {
+      padding: 10px 4px !important; border-radius: 10px !important;
+      border: 2px solid #e5e7eb !important; background: white !important;
+      font-size: 11px !important; font-weight: 700 !important; color: #14162b !important;
+      cursor: pointer !important; text-align: center !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+      margin: 0 !important; width: 100% !important; min-height: 0 !important; display: block !important;
+    }
+    .btn-vis.liberado { background: #dcfce7 !important; border-color: #15803d !important; color: #15803d !important; }
+    .ano-vis { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
+    .btn-ano-vis {
+      width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #e5e7eb;
+      background: white; font-size: 14px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: 0.2s;
+      padding: 0; margin: 0; color: #14162b;
+    }
+    .btn-ano-vis:hover { background: #ffffff; }
+    .btn-ano-vis:disabled { opacity: 0.3; cursor: not-allowed; }
+    .ano-vis-label { font-size: 16px; font-weight: 800; color: #14162b; min-width: 50px; text-align: center; }
+    .legenda { display: flex; gap: 12px; margin-bottom: 10px; }
+    .leg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #6b7280; font-weight: 600; }
+    .leg-dot { width: 12px; height: 12px; border-radius: 3px; }
+    .leg-dot.lib { background: #dcfce7; border: 1.5px solid #15803d; }
+    .leg-dot.blo { background: white; border: 1.5px solid #e5e7eb; }
+
+    /* Links */
+    .grade-links { display: flex; flex-direction: column; gap: 8px; }
+    .link-row {
+      display: flex; align-items: center; gap: 10px; background: white;
+      border-radius: 10px; padding: 10px 12px; border: 1px solid #e5e7eb;
+    }
+    .link-row label { font-size: 12px; font-weight: 700; color: #14162b; min-width: 36px; }
+    .link-row input {
+      flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px;
+      font-size: 12px; color: #14162b; background: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif; margin: 0;
+    }
+    .link-row input.tem-link { background: #dcfce7; border-color: #15803d; }
+    .hal-link-row {
+      display: flex; align-items: center; gap: 10px; background: white;
+      border-radius: 10px; padding: 10px 12px; border: 1px solid #e5e7eb; margin-top: 8px;
+    }
+    .hal-link-row label { font-size: 12px; font-weight: 700; color: #14162b; min-width: 62px; }
+    .hal-link-row input {
+      flex: 1; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px;
+      font-size: 12px; color: #14162b; background: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif; margin: 0;
+    }
+    .hal-link-row input.tem-link { background: #dcfce7; border-color: #15803d; }
+    .btn-salvar-links {
+      margin-top: 12px; width: 100%; padding: 12px; background: #4b5d3a;
+      color: white; border: none; border-radius: 10px; font-size: 14px;
+      font-weight: 700; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .btn-salvar-links:hover { background: #0d0e1c; }
+    .btn-salvar-links:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+  <link rel="stylesheet" href="gestao.css">
+</head>
+<body class="admin-page">
+<div class="admin-box">
+  <h2>Visibilidade</h2>
+  <button class="btn-voltar" onclick="window.location.href='dashboard.html'">← Voltar</button>
+
+  <!-- ABAS -->
+  <div class="abas">
+    <button class="aba ativa" id="aba-lib" onclick="trocarAba('liberacoes')">Liberações</button>
+    <button class="aba" id="aba-links" onclick="trocarAba('links')">Links</button>
+  </div>
+
+  <!-- PAINEL LIBERAÇÕES -->
+  <div class="painel ativo" id="painel-liberacoes">
+    <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">Clique nos meses para liberar ou bloquear a visualização.</p>
+
+    <div class="secao-wrap">
+      <div class="secao-header"><h3>Escalas</h3></div>
+      <div class="secao-body">
+        <div class="ano-vis">
+          <button class="btn-ano-vis" id="esc-prev" onclick="mudarAnoEsc(-1)">‹</button>
+          <span class="ano-vis-label" id="esc-ano">2026</span>
+          <button class="btn-ano-vis" onclick="mudarAnoEsc(1)">›</button>
+        </div>
+        <div class="legenda">
+          <div class="leg-item"><div class="leg-dot lib"></div> Liberado</div>
+          <div class="leg-item"><div class="leg-dot blo"></div> Bloqueado</div>
+        </div>
+        <div class="grade-vis" id="grade-escalas"></div>
+        <div style="margin-top:8px;" id="hal-escala-wrap"></div>
+      </div>
+    </div>
+
+    <div class="secao-wrap">
+      <div class="secao-header"><h3>Repertórios</h3></div>
+      <div class="secao-body">
+        <div class="ano-vis">
+          <button class="btn-ano-vis" id="rep-prev" onclick="mudarAnoRep(-1)">‹</button>
+          <span class="ano-vis-label" id="rep-ano">2026</span>
+          <button class="btn-ano-vis" onclick="mudarAnoRep(1)">›</button>
+        </div>
+        <div class="legenda">
+          <div class="leg-item"><div class="leg-dot lib"></div> Liberado</div>
+          <div class="leg-item"><div class="leg-dot blo"></div> Bloqueado</div>
+        </div>
+        <div class="grade-vis" id="grade-repertorios"></div>
+        <div style="margin-top:8px;" id="hal-rep-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL LINKS -->
+  <div class="painel" id="painel-links">
+    <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">Cole os links do Google Sheets para cada mês. O campo fica verde quando tem link salvo.</p>
+
+    <div class="secao-wrap">
+      <div class="secao-header"><h3>Escalas</h3></div>
+      <div class="secao-body">
+        <div class="ano-vis">
+          <button class="btn-ano-vis" id="esc-link-prev" onclick="mudarAnoLink('esc', -1)">‹</button>
+          <span class="ano-vis-label" id="esc-link-ano">2026</span>
+          <button class="btn-ano-vis" onclick="mudarAnoLink('esc', 1)">›</button>
+        </div>
+        <div class="grade-links" id="grade-links-esc"></div>
+        <div class="hal-link-row">
+          <label>Halleluya</label>
+          <input type="url" id="link-esc-hal" placeholder="Cole o link..." oninput="marcarLink(this)">
+        </div>
+        <button class="btn-salvar-links" id="btn-save-esc" onclick="salvarLinks('esc')">Salvar links de Escalas</button>
+      </div>
+    </div>
+
+    <div class="secao-wrap">
+      <div class="secao-header"><h3>Repertórios</h3></div>
+      <div class="secao-body">
+        <div class="ano-vis">
+          <button class="btn-ano-vis" id="rep-link-prev" onclick="mudarAnoLink('rep', -1)">‹</button>
+          <span class="ano-vis-label" id="rep-link-ano">2026</span>
+          <button class="btn-ano-vis" onclick="mudarAnoLink('rep', 1)">›</button>
+        </div>
+        <div class="grade-links" id="grade-links-rep"></div>
+        <div class="hal-link-row">
+          <label>Halleluya</label>
+          <input type="url" id="link-rep-hal" placeholder="Cole o link..." oninput="marcarLink(this)">
+        </div>
+        <button class="btn-salvar-links" id="btn-save-rep" onclick="salvarLinks('rep')">Salvar links de Repertórios</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="sidebar.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+
+<script>
+  const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const ANO_MIN = 2024;
+
+  let anoEsc = new Date().getFullYear();
+  let anoRep = new Date().getFullYear();
+  let anoEscLink = new Date().getFullYear();
+  let anoRepLink = new Date().getFullYear();
+  let escalasLiberadas = {};
+  let repertoriosLiberados = {};
+  let linksEsc = {};
+  let linksRep = {};
+
+  function trocarAba(aba) {
+    document.querySelectorAll('.aba').forEach(b => b.classList.remove('ativa'));
+    document.querySelectorAll('.painel').forEach(p => p.classList.remove('ativo'));
+    document.getElementById('painel-' + aba).classList.add('ativo');
+    document.getElementById(aba === 'liberacoes' ? 'aba-lib' : 'aba-links').classList.add('ativa');
+  }
+
+  async function iniciar() {
+    const { data: sessao } = await supabase.auth.getSession();
+    if (!sessao.session) { window.location.href = 'login.html'; return; }
+    const { data: eu } = await supabase.from('usuarios').select('papel').eq('id', sessao.session.user.id).single();
+    if (!eu || eu.papel !== 'admin') { await dlgAvisar('Acesso restrito.'); window.location.href = 'dashboard.html'; return; }
+
+    const { data } = await supabase.from('configuracoes')
+      .select('id, escalas_liberadas, repertorios_liberados, links_escalas, links_repertorios')
+      .eq('id', 2).single();
+
+    window._configId = data?.id || 2;
+    escalasLiberadas    = data?.escalas_liberadas    || {};
+    repertoriosLiberados = data?.repertorios_liberados || {};
+    linksEsc = data?.links_escalas    || {};
+    linksRep = data?.links_repertorios || {};
+
+    renderizarEscalas();
+    renderizarRepertorios();
+    renderizarHalleluya();
+    renderizarLinks('esc');
+    renderizarLinks('rep');
+  }
+
+  // ── LIBERAÇÕES ──
+  function mudarAnoEsc(d) {
+    const novo = anoEsc + d;
+    if (novo < ANO_MIN) return;
+    anoEsc = novo;
+    document.getElementById('esc-ano').textContent = anoEsc;
+    document.getElementById('esc-prev').disabled = anoEsc <= ANO_MIN;
+    renderizarEscalas();
+  }
+  function mudarAnoRep(d) {
+    const novo = anoRep + d;
+    if (novo < ANO_MIN) return;
+    anoRep = novo;
+    document.getElementById('rep-ano').textContent = anoRep;
+    document.getElementById('rep-prev').disabled = anoRep <= ANO_MIN;
+    renderizarRepertorios();
+  }
+  function renderizarEscalas() {
+    document.getElementById('esc-prev').disabled = anoEsc <= ANO_MIN;
+    const lib = escalasLiberadas[anoEsc] || {};
+    document.getElementById('grade-escalas').innerHTML = MESES.map((n, i) => {
+      const num = i + 1; const ok = lib[num] === true;
+      return `<button onclick="toggleEscala(${num})" class="btn-vis${ok ? ' liberado' : ''}">${ok ? '✅' : '🔒'} ${n}</button>`;
+    }).join('');
+  }
+  function renderizarRepertorios() {
+    document.getElementById('rep-prev').disabled = anoRep <= ANO_MIN;
+    const lib = repertoriosLiberados[anoRep] || {};
+    document.getElementById('grade-repertorios').innerHTML = MESES.map((n, i) => {
+      const num = i + 1; const ok = lib[num] === true;
+      return `<button onclick="toggleRepertorio(${num})" class="btn-vis${ok ? ' liberado' : ''}">${ok ? '✅' : '🔒'} ${n}</button>`;
+    }).join('');
+  }
+  function renderizarHalleluya() {
+    const libEsc = escalasLiberadas['halleluya'] === true;
+    document.getElementById('hal-escala-wrap').innerHTML = `
+      <button onclick="toggleHalEscala()" style="padding:10px 16px;border-radius:10px;
+        border:2px solid ${libEsc ? '#15803d' : '#e5e7eb'};background:${libEsc ? '#dcfce7' : 'white'};
+        font-size:11px;font-weight:700;color:${libEsc ? '#15803d' : '#14162b'};
+        cursor:pointer;font-family: 'Plus Jakarta Sans', sans-serif;margin:0;display:inline-block;">
+        ${libEsc ? '✅' : '🔒'} Halleluya</button>`;
+    const libRep = repertoriosLiberados['halleluya'] === true;
+    document.getElementById('hal-rep-wrap').innerHTML = `
+      <button onclick="toggleHalRep()" style="padding:10px 16px;border-radius:10px;
+        border:2px solid ${libRep ? '#15803d' : '#e5e7eb'};background:${libRep ? '#dcfce7' : 'white'};
+        font-size:11px;font-weight:700;color:${libRep ? '#15803d' : '#14162b'};
+        cursor:pointer;font-family: 'Plus Jakarta Sans', sans-serif;margin:0;display:inline-block;">
+        ${libRep ? '✅' : '🔒'} Halleluya</button>`;
+  }
+  async function toggleEscala(num) {
+    if (!escalasLiberadas[anoEsc]) escalasLiberadas[anoEsc] = {};
+    escalasLiberadas[anoEsc][num] = !escalasLiberadas[anoEsc][num];
+    await salvar(); renderizarEscalas();
+  }
+  async function toggleRepertorio(num) {
+    if (!repertoriosLiberados[anoRep]) repertoriosLiberados[anoRep] = {};
+    repertoriosLiberados[anoRep][num] = !repertoriosLiberados[anoRep][num];
+    await salvar(); renderizarRepertorios();
+  }
+  async function toggleHalEscala() {
+    escalasLiberadas['halleluya'] = !escalasLiberadas['halleluya'];
+    await salvar(); renderizarHalleluya();
+  }
+  async function toggleHalRep() {
+    repertoriosLiberados['halleluya'] = !repertoriosLiberados['halleluya'];
+    await salvar(); renderizarHalleluya();
+  }
+
+  // ── LINKS ──
+  function mudarAnoLink(tipo, d) {
+    if (tipo === 'esc') {
+      const novo = anoEscLink + d;
+      if (novo < ANO_MIN) return;
+      anoEscLink = novo;
+      document.getElementById('esc-link-ano').textContent = anoEscLink;
+      document.getElementById('esc-link-prev').disabled = anoEscLink <= ANO_MIN;
+    } else {
+      const novo = anoRepLink + d;
+      if (novo < ANO_MIN) return;
+      anoRepLink = novo;
+      document.getElementById('rep-link-ano').textContent = anoRepLink;
+      document.getElementById('rep-link-prev').disabled = anoRepLink <= ANO_MIN;
+    }
+    renderizarLinks(tipo);
+  }
+  function marcarLink(el) {
+    el.classList.toggle('tem-link', el.value.trim().length > 0);
+  }
+  function renderizarLinks(tipo) {
+    const ano   = tipo === 'esc' ? anoEscLink : anoRepLink;
+    const links = tipo === 'esc' ? (linksEsc[ano] || {}) : (linksRep[ano] || {});
+    const halVal = tipo === 'esc' ? (linksEsc['halleluya'] || '') : (linksRep['halleluya'] || '');
+
+    document.getElementById(`grade-links-${tipo}`).innerHTML = MESES.map((nome, i) => {
+      const num = i + 1; const val = links[num] || '';
+      return `<div class="link-row">
+        <label>${nome}</label>
+        <input type="url" id="link-${tipo}-${num}" value="${val}"
+          placeholder="Cole o link do Google Sheets..."
+          class="${val ? 'tem-link' : ''}" oninput="marcarLink(this)">
+      </div>`;
+    }).join('');
+
+    const halEl = document.getElementById(`link-${tipo}-hal`);
+    halEl.value = halVal;
+    halEl.className = halVal ? 'tem-link' : '';
+
+    if (tipo === 'esc') document.getElementById('esc-link-prev').disabled = anoEscLink <= ANO_MIN;
+    else document.getElementById('rep-link-prev').disabled = anoRepLink <= ANO_MIN;
+  }
+  async function salvarLinks(tipo) {
+    const btn = document.getElementById(`btn-save-${tipo}`);
+    btn.disabled = true; btn.textContent = 'Salvando...';
+
+    const ano   = tipo === 'esc' ? anoEscLink : anoRepLink;
+    const links = tipo === 'esc' ? linksEsc : linksRep;
+    if (!links[ano]) links[ano] = {};
+    for (let i = 1; i <= 12; i++) {
+      const val = document.getElementById(`link-${tipo}-${i}`)?.value.trim() || '';
+      if (val) links[ano][i] = val; else delete links[ano][i];
+    }
+    const halVal = document.getElementById(`link-${tipo}-hal`).value.trim();
+    if (halVal) links['halleluya'] = halVal; else delete links['halleluya'];
+
+    const update = tipo === 'esc' ? { links_escalas: linksEsc } : { links_repertorios: linksRep };
+    const { error } = await supabase.from('configuracoes').update(update).eq('id', window._configId || 2);
+
+    btn.disabled = false;
+    btn.textContent = error ? '❌ Erro' : '✅ Salvo!';
+    setTimeout(() => {
+      btn.textContent = tipo === 'esc' ? '💾 Salvar links de Escalas' : '💾 Salvar links de Repertórios';
+    }, 2000);
+  }
+
+  async function salvar() {
+    await supabase.from('configuracoes').update({
+      escalas_liberadas: escalasLiberadas,
+      repertorios_liberados: repertoriosLiberados
+    }).eq('id', window._configId || 2);
+  }
+
+  iniciar();
+</script>
+</body>
+</html>

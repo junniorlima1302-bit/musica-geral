@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <script src="dialogo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disponibilidade</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <meta name="theme-color" content="#3a3f4b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <style>
+    .popup {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(15,23,42,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+
+    .popup .conteudo {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      text-align: center;
+      max-width: 320px;
+      width: 90%;
+      animation: aparecer 0.3s ease;
+    }
+
+    @keyframes aparecer {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .popup button {
+      margin-top: 15px;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .btn-primary  { background: #4b5d3a; color: white; }
+    .btn-secondary { background: #e5e7eb; }
+
+    .acoes {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+
+    .aviso-topo {
+      text-align: center;
+      font-weight: bold;
+      color: #4b5d3a;
+      margin-bottom: 15px;
+      font-size: 15px;
+      background: #f9fafb;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-disponibilidade {
+      font-size: 14px;
+      padding: 14px 10px;
+      min-height: 48px;
+    }
+
+    h3 { font-size: 16px; }
+
+    button[onclick="enviarDisponibilidade()"] {
+      padding: 16px;
+      font-size: 16px;
+      min-height: 52px;
+    }
+
+    .aviso-bloqueio {
+      text-align: center;
+      padding: 30px 20px;
+      background: #fef3c7;
+      border-radius: 14px;
+      margin-top: 20px;
+    }
+
+    .aviso-bloqueio .icone { font-size: 40px; margin-bottom: 12px; }
+    .aviso-bloqueio p { font-size: 15px; font-weight: 700; color: #92400e; }
+    .aviso-bloqueio small { font-size: 13px; color: #a05000; margin-top: 6px; display: block; }
+
+    @media (max-width: 600px) {
+      .container { padding: 20px 14px; border-radius: 12px; }
+      h2 { font-size: 20px; }
+      .aviso-topo { font-size: 14px; }
+      .btn-disponibilidade { font-size: 13px; padding: 14px 8px; }
+      h3 { font-size: 15px; }
+      .botoes { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
+
+    /* ===== Seleção de datas: lista limpa, um bloco por compromisso ===== */
+    #lista-disponibilidade { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+
+    #lista-disponibilidade .grupo {
+      background: #fff; border: 1px solid #e6e7e3; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 1px 2px rgba(19,23,34,.04), 0 6px 18px -12px rgba(19,23,34,.18);
+    }
+    #lista-disponibilidade .grupo-cab {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; background: #fafbf8; border-bottom: 1px solid #f0f1ed;
+    }
+    #lista-disponibilidade .grupo-cab h3 {
+      margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      color: #131722; text-align: left; display: flex; align-items: center; gap: 10px;
+    }
+    #lista-disponibilidade .grupo-cab h3::before {
+      content: ""; width: 8px; height: 8px; border-radius: 3px; background: #4b5d3a; flex-shrink: 0;
+    }
+    #lista-disponibilidade .grupo-cab span { font-size: 12px; font-weight: 600; color: #6b7280; white-space: nowrap; }
+
+    #lista-disponibilidade .botoes { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+
+    #lista-disponibilidade .btn-disponibilidade {
+      display: flex; align-items: center; gap: 14px; width: 100%; min-height: 0;
+      margin: 0; padding: 12px; font: inherit; text-align: left; cursor: pointer;
+      background: transparent !important; color: #131722 !important;
+      border: 1px solid transparent !important; border-radius: 12px !important;
+      box-shadow: none !important; transform: none !important;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    #lista-disponibilidade .btn-disponibilidade:hover { background: #fafbf8 !important; }
+    #lista-disponibilidade .btn-disponibilidade.ativo {
+      background: #fef2f2 !important; border-color: #fecaca !important; color: #131722 !important;
+    }
+
+    #lista-disponibilidade .d-data {
+      flex: 0 0 56px; height: 56px; border-radius: 12px; background: #eef2e8; color: #4b5d3a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+      transition: background .15s ease, color .15s ease;
+    }
+    #lista-disponibilidade .d-data .dd { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+    #lista-disponibilidade .d-data .mm { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; margin-top: 4px; }
+
+    #lista-disponibilidade .d-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    #lista-disponibilidade .d-dia { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #6b7280; }
+    #lista-disponibilidade .d-desc { font-size: 15px; font-weight: 700; line-height: 1.3; color: #131722; }
+
+    #lista-disponibilidade .d-sw { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+    #lista-disponibilidade .d-sw-txt { font-size: 12px; font-weight: 700; color: #6b7280; white-space: nowrap; }
+    #lista-disponibilidade .d-sw-txt::before { content: "Posso"; }
+    #lista-disponibilidade .d-trk {
+      position: relative; flex: 0 0 40px; width: 40px; height: 24px; border-radius: 999px;
+      background: #d7dbd2; transition: background .2s ease;
+    }
+    #lista-disponibilidade .d-trk::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease;
+    }
+
+    #lista-disponibilidade .btn-disponibilidade.ativo .d-data { background: #fee2e2; color: #b42318; }
+    #lista-disponibilidade .btn-disponibilidade.ativo .d-trk { background: #dc2626; }
+    #lista-disponibilidade .btn-disponibilidade.ativo .d-trk::after { transform: translateX(16px); }
+    #lista-disponibilidade .btn-disponibilidade.ativo .d-sw-txt { color: #b42318; }
+    #lista-disponibilidade .btn-disponibilidade.ativo .d-sw-txt::before { content: "Não posso"; }
+
+    #lista-disponibilidade .btn-disponibilidade:focus-visible { outline: 2px solid #4b5d3a; outline-offset: 2px; }
+
+    /* Geral Eventos: a chave marca o que PODE (padrão desligado = "Não posso") */
+    #lista-disponibilidade.modo-marca-pode .d-sw-txt::before { content: "Não posso"; }
+    #lista-disponibilidade.modo-marca-pode .btn-disponibilidade.ativo {
+      background: #f0fdf4 !important; border-color: #bbf7d0 !important;
+    }
+    #lista-disponibilidade.modo-marca-pode .btn-disponibilidade.ativo .d-data { background: #dcfce7; color: #15803d; }
+    #lista-disponibilidade.modo-marca-pode .btn-disponibilidade.ativo .d-trk { background: #16a34a; }
+    #lista-disponibilidade.modo-marca-pode .btn-disponibilidade.ativo .d-sw-txt { color: #15803d; }
+    #lista-disponibilidade.modo-marca-pode .btn-disponibilidade.ativo .d-sw-txt::before { content: "Posso"; }
+
+    /* Celular: linhas compactas, dia da semana e descrição na mesma linha */
+    @media (max-width: 480px) {
+      #lista-disponibilidade .grupo-cab { padding: 10px 14px; }
+      #lista-disponibilidade .grupo-cab h3 { font-size: 11.5px; }
+      #lista-disponibilidade .botoes { padding: 4px; gap: 2px; }
+      #lista-disponibilidade .btn-disponibilidade { gap: 10px; padding: 8px 10px; }
+      #lista-disponibilidade .d-data { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 10px; }
+      #lista-disponibilidade .d-data .dd { font-size: 16px; }
+      #lista-disponibilidade .d-data .mm { font-size: 9px; margin-top: 2px; }
+      #lista-disponibilidade .d-info { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+      #lista-disponibilidade .d-dia { font-size: 10.5px; }
+      #lista-disponibilidade .d-dia { margin-right: 4px; }
+      #lista-disponibilidade .d-desc { font-size: 13px; line-height: 1.25; }
+      /* a cor da chave e o destaque da linha já mostram o estado */
+      #lista-disponibilidade .d-sw-txt { display: none; }
+      #lista-disponibilidade .d-sw { gap: 0; }
+      #lista-disponibilidade .d-trk { flex: 0 0 36px; width: 36px; height: 22px; }
+      #lista-disponibilidade .d-trk::after { width: 16px; height: 16px; top: 3px; left: 3px; }
+      #lista-disponibilidade .btn-disponibilidade.ativo .d-trk::after { transform: translateX(14px); }
+    }
+  </style>
+</head>
+
+<body class="pub">
+  <header class="appbar" id="appbar">
+    <button class="appbar-btn" onclick="voltarPagina()" aria-label="Voltar">
+      <svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h2 class="appbar-titulo">Disponibilidade</h2>
+    <span></span>
+  </header>
+
+  <main class="pagina">
+  <div class="container">
+    <h2>Enviar Disponibilidade</h2>
+
+    <p id="mensagem-musica-geral" class="aviso-topo" style="display:none;">
+      <b>Atenção:</b> marque as datas em que você <b>NÃO</b> pode servir.
+    </p>
+
+    <button class="btn-voltar" onclick="voltarPagina()">← Voltar</button>
+
+    <div id="lista-disponibilidade"></div>
+
+    <br>
+
+    <button id="btn-enviar" onclick="enviarDisponibilidade()">Enviar</button>
+
+    <!-- Botão especial Geral Eventos -->
+    <button id="btn-nenhuma-data" onclick="responderNenhumaData()"
+      style="display:none; width:100%; margin-top:10px; background:#94a3b8; color:white;
+      border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:700;
+      cursor:pointer; font-family:inherit;">
+      Não posso em nenhuma data
+    </button>
+
+    <!-- Botão especial Música Geral -->
+    <button id="btn-todas-datas" onclick="responderTodasDatas()"
+      style="display:none; width:100%; margin-top:10px; background:#16a34a; color:white;
+      border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:700;
+      cursor:pointer; font-family:inherit;">
+      Posso em todas as datas
+    </button>
+  </div>
+  </main>
+
+  <!-- POPUP SUCESSO -->
+  <div id="popup-sucesso" class="popup">
+    <div class="conteudo">
+      <h3>✅ Enviado!</h3>
+      <p>Sua disponibilidade foi enviada com sucesso.</p>
+      <button class="btn-primary" onclick="fecharPopup()">OK</button>
+    </div>
+  </div>
+
+  <!-- POPUP JUSTIFICATIVA -->
+  <div id="popup-justificativa" class="popup">
+    <div class="conteudo">
+      <h3>📝 Justificativas</h3>
+      <p class="titulo-justificativa">
+        Tendo em vista que os serviços são prioridade no nosso ministério, 
+        explique por que você não pode servir em cada data:
+      </p>
+      <div id="lista-justificativas"></div>
+      <div class="acoes">
+        <button class="btn-primary" onclick="confirmarJustificativa()">Enviar</button>
+        <button class="btn-secondary" onclick="cancelarJustificativa()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP CONFIRMAÇÃO -->
+  <div id="popup-confirmacao" class="popup">
+    <div class="conteudo">
+      <h3>⚠️ Atenção</h3>
+      <p>Você já enviou sua disponibilidade. Deseja atualizar?</p>
+      <div class="acoes">
+        <button class="btn-primary" onclick="confirmarAtualizacao()">Sim</button>
+        <button class="btn-secondary" onclick="cancelarAtualizacao()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script src="supabase.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    const nome = localStorage.getItem("nome");
+    const ministerio = localStorage.getItem("ministerio");
+
+    if (!nome || !ministerio) {
+      window.location.href = "identificacao.html";
+    }
+
+    window.onload = async function () {
+
+      // 1. Verifica bloqueio consultando configuracoes
+      const { data: cfg } = await supabase
+        .from('configuracoes')
+        .select('respostas_ativas')
+        .eq('id', 2)
+        .single();
+
+      const bloqueado = cfg && cfg.respostas_ativas === false;
+
+      if (bloqueado) {
+        document.getElementById("lista-disponibilidade").innerHTML = `
+          <div class="aviso-bloqueio">
+            <div class="icone">🔒</div>
+            <p>Respostas encerradas</p>
+            <small>O período de envio foi encerrado.<br>Entre em contato com a coordenação.</small>
+          </div>
+        `;
+        document.getElementById("btn-enviar").style.display = "none";
+        return;
+      }
+
+      // Mostra botão especial conforme ministério
+      if (ministerio && ministerio.includes("Música")) {
+        document.getElementById("btn-todas-datas").style.display = "block";
+      } else {
+        document.getElementById("btn-nenhuma-data").style.display = "block";
+      }
+
+      // 2. Carrega as datas — pré-seleciona respostas anteriores se modo edição
+      const modoEdicao = localStorage.getItem("modo_edicao") === "true";
+      const respostasAnteriores = JSON.parse(localStorage.getItem("respostas_anteriores") || "null");
+      if (modoEdicao && respostasAnteriores) {
+        window._respostasAnteriores = respostasAnteriores;
+        window._modoEdicao = true;
+        document.getElementById("btn-enviar").textContent = "Atualizar";
+      }
+      await carregarDisponibilidades();
+
+      // Pré-seleciona botões das respostas anteriores
+      if (modoEdicao && respostasAnteriores && respostasAnteriores.length > 0) {
+        const idsAnteriores = new Set(respostasAnteriores.map(r => r.compromisso_id).filter(Boolean));
+        // Fallback: "EVENTO | TURNO" para registros sem compromisso_id
+        const eventoTurnoAnteriores = new Set(
+          respostasAnteriores
+            .filter(r => !r.compromisso_id && r.evento && r.turno)
+            .map(r => r.evento.trim() + '|' + r.turno.trim())
+        );
+
+        document.querySelectorAll(".btn-disponibilidade").forEach(btn => {
+          // 1. Por ID (mais preciso)
+          if (btn.dataset.compromissoId && idsAnteriores.has(btn.dataset.compromissoId)) {
+            btn.classList.add("ativo");
+            return;
+          }
+          // 2. Por evento + turno (fallback para registros antigos sem ID)
+          const partes = (btn.dataset.valor || "").split(" | ");
+          const chave = (partes[0] || "").trim() + "|" + (partes[1] || "").trim();
+          if (eventoTurnoAnteriores.has(chave)) {
+            btn.classList.add("ativo");
+          }
+        });
+      }
+
+      // 3. Aviso: Música Geral marca o que NÃO pode; Geral Eventos marca o que PODE
+      const aviso = document.getElementById("mensagem-musica-geral");
+      if (aviso) {
+        if (ministerio && ministerio.includes("Música")) {
+          aviso.style.display = "block";
+        } else {
+          aviso.innerHTML = '<b>Atenção:</b> marque as datas em que você <b>PODE</b> servir.';
+          aviso.style.display = "block";
+        }
+      }
+
+      // 4. Vincula token push ao membro (silencioso)
+      const membroId = localStorage.getItem("membro_id");
+      if (Notification.permission === 'granted') {
+        registrarPush(membroId).catch(() => {});
+      }
+    };
+
+    async function mostrarPopup() {
+      // Se for edição, registra no banco para notificar a coord
+      if (window._modoEdicao) {
+        const nome = localStorage.getItem("nome");
+        const ministerio = localStorage.getItem("ministerio");
+        const respostasAntigas = window._respostasAnteriores || [];
+
+        // Usa o mes_ref das respostas anteriores (pode ser mês seguinte)
+        const mesRef = respostasAntigas[0]?.mes_ref || new Date().toISOString().slice(0, 7);
+
+        // Busca respostas novas do banco (já foram salvas pelo enviarDisponibilidade)
+        const { data: respostasNovas } = await supabase
+          .from('disponibilidades')
+          .select('evento, turno, compromisso_id')
+          .eq('nome_pessoa', nome)
+          .eq('mes_ref', mesRef);
+
+        // Normaliza para comparação
+        const norm = s => (s||'').trim().toLowerCase();
+        const chave = r => norm(r.evento) + '|' + norm(r.turno);
+
+        const chavesAntigas = new Set(respostasAntigas.map(chave));
+        const chavesNovas   = new Set((respostasNovas||[]).map(chave));
+
+        // O que entrou de novo (não estava antes, está agora)
+        const entraram = (respostasNovas||[])
+          .filter(r => !chavesAntigas.has(chave(r)))
+          .map(r => (r.evento||'') + (r.turno ? ' - ' + r.turno : ''));
+
+        // O que saiu (estava antes, não está mais)
+        const sairam = respostasAntigas
+          .filter(r => !chavesNovas.has(chave(r)))
+          .map(r => (r.evento||'') + (r.turno ? ' - ' + r.turno : ''));
+
+        // Só registra se houve mudança
+        if (entraram.length > 0 || sairam.length > 0) {
+          await supabase.from('edicoes_disponibilidade').insert({
+            nome_pessoa: nome,
+            ministerio,
+            mes_ref: mesRef,
+            entraram,
+            sairam,
+            visto: false,
+            criado_em: new Date().toISOString()
+          });
+        }
+
+        localStorage.removeItem("modo_edicao");
+        localStorage.removeItem("respostas_anteriores");
+      }
+
+      // Limpa identificação ao concluir envio
+      localStorage.removeItem("nome");
+      localStorage.removeItem("ministerio");
+      localStorage.removeItem("tipo");
+      localStorage.removeItem("instrumento");
+      localStorage.removeItem("membro_id");
+      document.getElementById("popup-sucesso").style.display = "flex";
+    }
+
+    async function responderNenhumaData() {
+      if (!await dlgConfirmar("Confirmar que não pode em nenhuma data deste mês?")) return;
+      const btn = document.getElementById("btn-nenhuma-data");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      const mesRef = await obterMesRefAtivo();
+      // Remove respostas anteriores deste mês (edição ou reenvio)
+      {
+        let del = supabase.from("disponibilidades").delete().eq("nome_pessoa", nome);
+        del = mesRef ? del.eq("mes_ref", mesRef) : del.is("mes_ref", null);
+        const { error: errDel } = await del;
+        if (errDel) { btn.disabled = false; btn.textContent = "Não posso em nenhuma data"; alert("Erro ao atualizar. Tente novamente."); return; }
+      }
+      // Salva registro especial no banco
+      const { error } = await supabase.from("disponibilidades").insert({
+        nome_pessoa: nome,
+        ministerio: ministerio,
+        evento: "__NENHUMA_DATA__",
+        turno: "__NENHUMA__",
+        tipo: localStorage.getItem("tipo") || "",
+        instrumento: localStorage.getItem("instrumento") || "",
+        mes_ref: mesRef,
+        nenhuma_data: true
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Não posso em nenhuma data";
+
+      if (error) { alert("Erro ao enviar. Tente novamente."); return; }
+      await mostrarPopup();
+    }
+
+    async function responderTodasDatas() {
+      if (!await dlgConfirmar("Confirmar que pode em todas as datas deste mês?")) return;
+      const btn = document.getElementById("btn-todas-datas");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      // Para Música Geral: não marcar nada = pode em tudo
+      // Só precisamos garantir que não há registros antigos deste mês
+      const mesRef = await obterMesRefAtivo();
+      // Remove respostas anteriores deste mês (edição ou reenvio)
+      {
+        let del = supabase.from("disponibilidades").delete().eq("nome_pessoa", nome);
+        del = mesRef ? del.eq("mes_ref", mesRef) : del.is("mes_ref", null);
+        const { error: errDel } = await del;
+        if (errDel) { btn.disabled = false; btn.textContent = "Posso em todas as datas"; alert("Erro ao atualizar. Tente novamente."); return; }
+      }
+      // Salva registro especial indicando "pode em tudo"
+      await supabase.from("disponibilidades").insert({
+        nome_pessoa: nome,
+        ministerio: ministerio,
+        evento: "__TODAS_DATAS__",
+        turno: "__TODAS__",
+        tipo: localStorage.getItem("tipo") || "",
+        instrumento: localStorage.getItem("instrumento") || "",
+        mes_ref: mesRef,
+        todas_datas: true
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Posso em todas as datas";
+      await mostrarPopup();
+    }
+
+    function fecharPopup() {
+      window.location.href = "index.html";
+    }
+
+    function voltarPagina() {
+      // Limpa identificação ao voltar também
+      localStorage.removeItem("nome");
+      localStorage.removeItem("ministerio");
+      localStorage.removeItem("tipo");
+      localStorage.removeItem("instrumento");
+      localStorage.removeItem("membro_id");
+      voltarSistema();
+    }
+  </script>
+
+</body>
+</html>

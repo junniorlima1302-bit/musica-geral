@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <script src="dialogo.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .topo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .topo h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #14162b;
+      letter-spacing: -.02em;
+    }
+
+    .grade {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+      gap: 14px;
+      width: 100%;
+    }
+
+    .bloco {
+      background: white;
+      border: 1px solid #e6e7e3;
+      border-radius: 14px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      grid-template-rows: auto auto;
+      column-gap: 14px; row-gap: 2px;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      box-shadow: 0 1px 2px rgba(19,23,34,.04), 0 8px 24px -8px rgba(19,23,34,.12);
+    }
+
+    .bloco:hover { box-shadow: 0 1px 2px rgba(19,23,34,.04), 0 14px 30px -10px rgba(19,23,34,.2); }
+    .bloco:active { transform: scale(.97); }
+    .bloco .icone {
+      grid-row: 1 / span 2;
+      width: 46px; height: 46px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #eef2e8; color: #4b5d3a;
+    }
+    .bloco .icone svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .bloco .label {
+      font-size: 15px;
+      font-weight: 700;
+      color: #131722;
+      text-align: left;
+      line-height: 1.3; align-self: end;
+    }
+
+    .bloco .desc {
+      font-size: 13px;
+      color: #6b7280;
+      text-align: left;
+      line-height: 1.4; align-self: start;
+      font-weight: 500;
+    }
+
+    .rodape {
+      margin-top: 28px;
+      text-align: center;
+    }
+
+    .btn-voltar-hub {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 28px;
+      background: white;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 30px;
+      color: #14162b;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(27,69,128,0.08);
+    }
+
+    .btn-voltar-hub:hover { background: #ffffff; border-color: #4b5d3a; color: #4b5d3a; }
+
+    @media (max-width: 600px) {
+      body { padding: 32px 16px; }
+      .topo h1 { font-size: 19px; }
+      .topo { margin-bottom: 24px; }
+      .grade { gap: 12px; max-width: 100%; }
+      .bloco { padding: 22px 10px 18px; border-radius: 14px; }
+      .bloco .icone { font-size: 34px; }
+    }
+  </style>
+  <link rel="stylesheet" href="gestao.css">
+</head>
+<body class="admin-page">
+
+  <div class="admin-box">
+    <button class="btn-voltar" onclick="history.length > 1 ? history.back() : (location.href = 'dashboard.html')">← Voltar</button>
+  <h2>Gerenciar</h2>
+
+  <div class="grade">
+    <a class="bloco" onclick="irPara('usuarios-lista.html')">
+      <div class="icone"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 15.2A4.5 4.5 0 0 1 21 19"/></svg></div>
+      <div class="label">Usuários</div>
+      <div class="desc">Cadastrados no sistema</div>
+    </a>
+
+    <a class="bloco" onclick="irPara('membros.html')">
+      <div class="icone"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></div>
+      <div class="label">Membros</div>
+      <div class="desc">Cadastros e pendências</div>
+    </a>
+
+    <a class="bloco" onclick="irPara('usuarios-cadastro.html')">
+      <div class="icone"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></div>
+      <div class="label">Cadastrar Usuário</div>
+      <div class="desc">Novo acesso ao sistema</div>
+    </a>
+
+    <a class="bloco" onclick="irPara('minha-conta.html')">
+      <div class="icone"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M18 5l2 2"/></svg></div>
+      <div class="label">Minha Conta</div>
+      <div class="desc">Nome e senha</div>
+    </a>
+  </div>
+
+  </div>
+
+  <script src="sidebar.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script src="supabase.js"></script>
+  <script src="app.js"></script>
+
+  <script>
+    async function iniciar() {
+      const { data: sessao } = await supabase.auth.getSession();
+      if (!sessao.session) { window.location.href = "login.html"; return; }
+
+      const { data: eu } = await supabase
+        .from("usuarios").select("papel").eq("id", sessao.session.user.id).single();
+
+      if (!eu || eu.papel !== "admin") {
+        await dlgAvisar("Acesso restrito ao administrador.");
+        window.location.href = "dashboard.html";
+        return;
+      }
+    }
+
+    iniciar();
+  </script>
+
+</body>
+</html>

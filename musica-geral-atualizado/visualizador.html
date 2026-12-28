@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <!--
+    VISUALIZADOR DE PLANILHAS (escala, repertórios, coral)
+    - Página própria: recarregar, puxar a tela ou "voltar" nunca apaga a planilha.
+    - O zoom acontece SÓ na área da planilha (como no Google Sheets):
+      a barra do topo fica parada, e dá para arrastar até a última linha/coluna.
+    - A planilha vem do servidor (/api/planilha). Se ele falhar, abre o
+      iframe do Google como reserva.
+  -->
+  <meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Planilha</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a3f4b">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden; overscroll-behavior: none;
+      touch-action: none; /* a página nunca dá zoom; só a planilha */
+      background: #ffffff;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none; user-select: none;
+    }
+    body { display: flex; flex-direction: column; }
+
+    /* Barra FIXA no topo com cor sólida: o iOS usa essa cor no topo em vez de borrar */
+    body { padding-top: 57px; }
+    .barra {
+      position: fixed; top: 0; left: 0; right: 0; height: 57px; z-index: 5;
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px;
+      background: #fff; border-bottom: 1px solid #ececec;
+    }
+    .barra button, .barra a {
+      flex-shrink: 0; width: 40px; height: 40px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 12px; border: 1px solid #e6e6e6; background: #fff; color: #131722;
+      cursor: pointer; text-decoration: none;
+    }
+    .barra button:active, .barra a:active { background: #f3f4f1; }
+    .barra svg, .zoom svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .barra .info { flex: 1; min-width: 0; text-align: center; line-height: 1.2; }
+    .barra .info strong { display: block; font-size: 15px; font-weight: 800; color: #131722; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .barra .info span { display: block; font-size: 11.5px; color: #6b7280; font-weight: 600; margin-top: 2px; }
+
+    /* ── Área da planilha (zoom e arraste só aqui dentro) ── */
+    .palco {
+      position: relative; flex: 1; min-height: 0; overflow: hidden;
+      background: #f6f6f4; touch-action: none; cursor: grab;
+    }
+    .palco.arrastando { cursor: grabbing; }
+    .folha {
+      position: absolute; top: 0; left: 0;
+      transform-origin: 0 0; background: #fff;
+      box-shadow: 0 0 0 1px #ececec;
+    }
+    .folha.movendo { will-change: transform; }
+    .folha-host { display: inline-block; }
+
+    /* Botões de zoom */
+    .zoom {
+      position: absolute; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 4;
+      display: flex; flex-direction: row; overflow: hidden;
+      background: rgba(255,255,255,.96); border: 1px solid #e6e6e6; border-radius: 12px;
+      box-shadow: 0 8px 20px -10px rgba(19,23,34,.35);
+    }
+    .zoom button {
+      width: 38px; height: 36px; border: 0; background: transparent; color: #131722;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .zoom button svg { width: 18px; height: 18px; }
+    .zoom button + button { border-left: 1px solid #efefef; }
+    .zoom button:active { background: #f3f4f1; }
+    .nivel {
+      position: absolute; left: 50%; top: 12px; z-index: 4; transform: translateX(-50%);
+      background: rgba(19,23,34,.82); color: #fff; font-size: 12px; font-weight: 700;
+      padding: 5px 10px; border-radius: 999px; opacity: 0; transition: opacity .25s; pointer-events: none;
+    }
+    .nivel.visivel { opacity: 1; }
+
+    /* modo reserva (iframe direto do Google) */
+    .palco.reserva { background: #fff; touch-action: auto; cursor: auto; }
+    .palco.reserva iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+    .carregando, .erro {
+      position: absolute; inset: 0; z-index: 3;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; background: #fff; text-align: center; padding: 24px;
+    }
+    .carregando.oculto { display: none; }
+    .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ececec; border-top-color: #4b5d3a; animation: gira .7s linear infinite; }
+    .carregando p { font-size: 14px; color: #6b7280; font-weight: 600; }
+    .carregando .lento { display: none; }
+    .carregando .lento a { display: inline-block; margin-top: 10px; padding: 10px 16px; border-radius: 12px; background: #4b5d3a; color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    .erro { display: none; }
+    .erro.visivel { display: flex; }
+    .erro h2 { font-size: 18px; color: #131722; }
+    .erro p { font-size: 14px; color: #6b7280; }
+
+    .dica {
+      position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 4;
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      border-radius: 999px; background: rgba(19,23,34,.88); color: #fff;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+      opacity: 0; transition: opacity .3s ease; pointer-events: none;
+    }
+    .dica.visivel { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header class="barra">
+    <button type="button" onclick="voltar()" aria-label="Voltar">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="info">
+      <strong id="titulo">Planilha</strong>
+      <span id="subtitulo">Use dois dedos para ampliar</span>
+    </div>
+    <a id="btn-externo" href="#" target="_blank" rel="noopener" aria-label="Abrir no Google Planilhas">
+      <svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </a>
+  </header>
+
+  <main class="palco" id="palco">
+    <div class="folha" id="folha"><div class="folha-host" id="host"></div></div>
+
+    <div class="zoom" id="zoom" hidden>
+      <button type="button" onclick="Z.botao(1.5)" aria-label="Ampliar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" onclick="Z.botao(1/1.5)" aria-label="Reduzir"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button type="button" onclick="Z.ajustar(true)" aria-label="Ver planilha inteira"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="nivel" id="nivel">100%</div>
+    <div class="dica" id="dica">Afaste dois dedos para ampliar</div>
+
+    <div class="carregando" id="carregando">
+      <div class="spinner"></div>
+      <p>Carregando planilha…</p>
+      <div class="lento" id="lento">
+        <p>Está demorando mais que o normal.</p>
+        <a id="btn-externo-2" href="#" target="_blank" rel="noopener">Abrir direto no Google</a>
+      </div>
+    </div>
+    <div class="erro" id="erro">
+      <h2>Link inválido</h2>
+      <p>Não foi possível abrir esta planilha.</p>
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    // Impede o zoom da TELA INTEIRA no iPhone (o zoom fica só na planilha)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+    });
+    document.addEventListener('touchmove', function (e) {
+      if (e.touches.length > 1 || e.scale && e.scale !== 1) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+
+    var p = new URLSearchParams(location.search);
+    var bruto = p.get('u') || '';
+    var titulo = p.get('t') || 'Planilha';
+    var voltarPara = p.get('b') || 'index.html';
+    document.title = titulo;
+    document.getElementById('titulo').textContent = titulo;
+
+    window.voltar = function () {
+      var mesmaOrigem = document.referrer && document.referrer.indexOf(location.origin) === 0;
+      if (mesmaOrigem && history.length > 1) history.back();
+      else location.replace(voltarPara);
+    };
+
+    var palco = document.getElementById('palco');
+    var folha = document.getElementById('folha');
+    var host = document.getElementById('host');
+    var carregando = document.getElementById('carregando');
+
+    var url;
+    try { url = new URL(bruto); } catch (e) { url = null; }
+    if (!url || url.protocol !== 'https:' || url.hostname !== 'docs.google.com') {
+      carregando.classList.add('oculto');
+      document.getElementById('erro').classList.add('visivel');
+      return;
+    }
+    // Endereço que traz a TABELA completa (com cores) já no HTML: /pubhtml/sheet?gid=...
+    var embed = new URL(url.href);
+    if (/\/pubhtml\/?$/.test(embed.pathname)) {
+      var gid = embed.searchParams.get('gid') || '0';
+      embed = new URL(url.origin + url.pathname.replace(/\/pubhtml\/?$/, '/pubhtml/sheet'));
+      embed.searchParams.set('gid', gid);
+      embed.searchParams.set('headers', 'false');
+    }
+    document.getElementById('btn-externo').href = url.href;
+    document.getElementById('btn-externo-2').href = url.href;
+
+    var lento = setTimeout(function () { document.getElementById('lento').style.display = 'block'; }, 9000);
+
+    function pronto(comZoom) {
+      clearTimeout(lento);
+      carregando.classList.add('oculto');
+      if (!comZoom) return;
+      try {
+        var n = parseInt(localStorage.getItem('dica_zoom2') || '0', 10);
+        if (n < 3 && window.matchMedia('(pointer: coarse)').matches) {
+          localStorage.setItem('dica_zoom2', String(n + 1));
+          var d = document.getElementById('dica');
+          d.classList.add('visivel');
+          setTimeout(function () { d.classList.remove('visivel'); }, 3200);
+        }
+      } catch (e) {}
+    }
+
+    // ───────────────── ZOOM E ARRASTE SÓ NA PLANILHA ─────────────────
+    var Z = window.Z = (function () {
+      var s = 1, x = 0, y = 0, cw = 1, ch = 1, sMin = 0.2, sMax = 4;
+      var ptrs = {}, pinca = null, arraste = null, moveu = false;
+      var vx = 0, vy = 0, ultimoT = 0, inercia = null, timerNivel = null, timerNitidez = null;
+
+      function tamPalco() { return { w: palco.clientWidth, h: palco.clientHeight }; }
+
+      function limitar() {
+        var P = tamPalco(), W = cw * s, H = ch * s;
+        if (W <= P.w) x = (P.w - W) / 2; else x = Math.min(0, Math.max(P.w - W, x));
+        if (H <= P.h) y = 0; else y = Math.min(0, Math.max(P.h - H, y));
+      }
+      function aplicar() {
+        limitar();
+        folha.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + s + ')';
+      }
+      // durante o gesto usa camada de GPU; ao parar, redesenha nítido
+      function emMovimento() {
+        folha.classList.add('movendo');
+        clearTimeout(timerNitidez);
+        timerNitidez = setTimeout(function () { folha.classList.remove('movendo'); }, 180);
+      }
+      function mostrarNivel() {
+        var el = document.getElementById('nivel');
+        el.textContent = Math.round(s / sAjuste() * 100) + '%';
+        el.classList.add('visivel');
+        clearTimeout(timerNivel);
+        timerNivel = setTimeout(function () { el.classList.remove('visivel'); }, 900);
+      }
+      // Enquadra pela ALTURA (85% da área): sobra uma folga embaixo e arrasta para os lados
+      function sAjuste() { var P = tamPalco(); return Math.min(1.5, (P.h * 0.85) / ch); } // 85% da altura
+      function sLargura() { return tamPalco().w / cw; }
+
+      function zoomEm(novo, px, py) {
+        novo = Math.max(sMin, Math.min(sMax, novo));
+        var cx = (px - x) / s, cy = (py - y) / s;
+        s = novo; x = px - cx * s; y = py - cy * s;
+        emMovimento(); aplicar(); mostrarNivel();
+      }
+      function animarPara(alvoS, px, py) {
+        var s0 = s, x0 = x, y0 = y;
+        var cx = (px - x) / s, cy = (py - y) / s;
+        var t0 = performance.now(), dur = 220;
+        (function passo(t) {
+          var k = Math.min(1, (t - t0) / dur); k = 1 - Math.pow(1 - k, 3);
+          s = s0 + (alvoS - s0) * k;
+          x = px - cx * s; y = py - cy * s;
+          if (k >= 1) { x = px - cx * alvoS; y = py - cy * alvoS; }
+          emMovimento(); aplicar();
+          if (k < 1) requestAnimationFrame(passo); else mostrarNivel();
+        })(t0);
+      }
+
+      function pos(e) { var r = palco.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+      function lista() { return Object.keys(ptrs).map(function (k) { return ptrs[k]; }); }
+      function pararInercia() { if (inercia) cancelAnimationFrame(inercia); inercia = null; }
+
+      function ignorar(alvo) { return palco.classList.contains('reserva') || (alvo && alvo.closest && alvo.closest('.zoom')); }
+
+      function inicio(id, pt) {
+        pararInercia();
+        ptrs[id] = pt;
+        var l = lista();
+        if (l.length === 1) {
+          moveu = false;
+          arraste = { px: l[0].x, py: l[0].y, x0: x, y0: y };
+          vx = vy = 0; ultimoT = performance.now();
+          palco.classList.add('arrastando');
+        } else if (l.length >= 2) {
+          var a = l[0], b = l[1];
+          pinca = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: s,
+                    cx: ((a.x + b.x) / 2 - x) / s, cy: ((a.y + b.y) / 2 - y) / s };
+          arraste = null; moveu = true;
+        }
+      }
+
+      function mover(id, atual) {
+        if (!ptrs[id]) return;
+        var ant = ptrs[id];
+        ptrs[id] = atual;
+        var l = lista();
+        if (pinca && l.length >= 2) {
+          var a = l[0], b = l[1];
+          var d = Math.hypot(a.x - b.x, a.y - b.y);
+          var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          s = Math.max(sMin, Math.min(sMax, pinca.s0 * d / pinca.d0));
+          x = mx - pinca.cx * s; y = my - pinca.cy * s;
+          emMovimento(); aplicar(); mostrarNivel();
+        } else if (arraste && l.length === 1) {
+          var dx = atual.x - arraste.px, dy = atual.y - arraste.py;
+          if (Math.abs(dx) + Math.abs(dy) > 6) moveu = true;
+          var agora = performance.now(), dt = Math.max(1, agora - ultimoT);
+          vx = 0.8 * ((atual.x - ant.x) / dt) + 0.2 * vx;
+          vy = 0.8 * ((atual.y - ant.y) / dt) + 0.2 * vy;
+          ultimoT = agora;
+          x = arraste.x0 + dx; y = arraste.y0 + dy;
+          emMovimento(); aplicar();
+        }
+      }
+
+      function soltarId(id) {
+        if (!ptrs[id]) return;
+        delete ptrs[id];
+        var l = lista();
+        if (l.length === 1) {
+          pinca = null;
+          arraste = { px: l[0].x, py: l[0].y, x0: x, y0: y };
+          vx = vy = 0;
+        } else if (l.length === 0) {
+          palco.classList.remove('arrastando');
+          if (arraste && moveu && (Math.abs(vx) + Math.abs(vy) > 0.05) && performance.now() - ultimoT < 80) {
+            var ult = performance.now();
+            (function passo(t) {
+              var dt = Math.min(32, t - ult); ult = t;
+              x += vx * dt; y += vy * dt;
+              vx *= Math.pow(0.94, dt / 16); vy *= Math.pow(0.94, dt / 16);
+              var xa = x, ya = y; emMovimento(); aplicar();
+              if (xa !== x) vx = 0; if (ya !== y) vy = 0;
+              if (Math.abs(vx) + Math.abs(vy) > 0.02) inercia = requestAnimationFrame(passo); else inercia = null;
+            })(ult);
+          }
+          pinca = null; arraste = null;
+        }
+      }
+
+      // ── TOQUE (celular): eventos de toque com preventDefault — é o que
+      //    realmente impede o iPhone/Android de dar zoom na tela inteira ──
+      function ptToque(t) { var r = palco.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; }
+      var toqueComMovimento = false;
+      palco.addEventListener('touchstart', function (e) {
+        if (ignorar(e.target)) return;
+        if (e.touches.length > 1) e.preventDefault();
+        toqueComMovimento = false;
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i]; inicio('t' + t.identifier, ptToque(t));
+        }
+      }, { passive: false });
+      palco.addEventListener('touchmove', function (e) {
+        if (ignorar(e.target)) return;
+        e.preventDefault();
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i]; mover('t' + t.identifier, ptToque(t));
+        }
+        if (moveu) toqueComMovimento = true;
+      }, { passive: false });
+      function fimToque(e) {
+        if (ignorar(e.target)) return;
+        if (toqueComMovimento || e.touches.length > 0) e.preventDefault(); // não vira "clique" depois de arrastar
+        for (var i = 0; i < e.changedTouches.length; i++) soltarId('t' + e.changedTouches[i].identifier);
+      }
+      palco.addEventListener('touchend', fimToque, { passive: false });
+      palco.addEventListener('touchcancel', fimToque, { passive: false });
+
+      // ── MOUSE / CANETA (computador) ──
+      palco.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'touch' || ignorar(e.target)) return;
+        try { palco.setPointerCapture(e.pointerId); } catch (er) {}
+        inicio('p' + e.pointerId, pos(e));
+      });
+      palco.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'touch') return;
+        mover('p' + e.pointerId, pos(e));
+      });
+      function soltar(e) { if (e.pointerType === 'touch') return; soltarId('p' + e.pointerId); }
+      palco.addEventListener('pointerup', soltar);
+      palco.addEventListener('pointercancel', soltar);
+
+      // Toque duplo: alterna entre "inteira" e ampliada no ponto tocado
+      var ultimoTap = { t: 0, x: 0, y: 0 };
+      palco.addEventListener('click', function (e) {
+        if (palco.classList.contains('reserva') || e.target.closest('.zoom')) return;
+        if (moveu) { e.preventDefault(); e.stopPropagation(); return; }
+        var q = pos(e), agora = Date.now();
+        if (agora - ultimoTap.t < 320 && Math.hypot(q.x - ultimoTap.x, q.y - ultimoTap.y) < 30) {
+          e.preventDefault();
+          var base = sAjuste();
+          animarPara(s > base * 1.3 ? base : Math.min(sMax, base * 2.5), q.x, q.y);
+          ultimoTap.t = 0;
+        } else {
+          ultimoTap = { t: agora, x: q.x, y: q.y };
+        }
+      }, true);
+
+      // Computador: Ctrl + roda (ou pinça do trackpad) amplia; roda arrasta
+      palco.addEventListener('wheel', function (e) {
+        if (palco.classList.contains('reserva')) return;
+        e.preventDefault();
+        var q = pos(e);
+        if (e.ctrlKey || e.metaKey) zoomEm(s * Math.exp(-e.deltaY * 0.01), q.x, q.y);
+        else { x -= e.deltaX; y -= e.deltaY; emMovimento(); aplicar(); }
+      }, { passive: false });
+
+      window.addEventListener('resize', function () { if (cw > 1) aplicar(); });
+
+      return {
+        iniciar: function (largura, altura) {
+          cw = Math.max(1, largura); ch = Math.max(1, altura);
+          var base = sAjuste();
+          sMin = Math.min(base, sLargura(), 0.25);
+          sMax = Math.max(4, base * 6);
+          s = base; x = 0; y = 0; aplicar();
+          document.getElementById('zoom').hidden = false;
+        },
+        ajustar: function (anim) {
+          var base = sAjuste();
+          if (anim) { animarPara(base, 0, 0); setTimeout(function () { x = 0; y = 0; aplicar(); }, 240); }
+          else { s = base; x = 0; y = 0; aplicar(); }
+        },
+        botao: function (fator) {
+          var P = tamPalco();
+          animarPara(Math.max(sMin, Math.min(sMax, s * fator)), P.w / 2, P.h / 2);
+        }
+      };
+    })();
+
+    // ───────────────── MONTA A PLANILHA ─────────────────
+    var CSS_LIMPEZA =
+      ':host{all:initial;display:inline-block;background:#fff;color:#000;font-family:Arial,sans-serif}' +
+      '.g-html,.g-body{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff}' +
+      '#sheets-viewport,.grid-container,.ritz,.waffle-wrapper,#sheets-viewport>div{height:auto!important;max-height:none!important;overflow:visible!important;width:auto!important}' +
+      '#footer,.footer,#top-bar{display:none!important}' +
+      // a aba vem escondida (o Google mostra via script) — mostra aqui
+      '#sheets-viewport>div{display:block!important}' +
+      // esconde a coluna de números das linhas
+      '.waffle th.row-headers-background,.waffle th.row-header,.waffle th.freezebar-origin-ltr,.waffle th.row-header-shim{display:none!important}' +
+      '.waffle thead th.header-shim{height:0!important;border:0!important;padding:0!important}' +
+      'a{pointer-events:auto}';
+
+    function ajustarSeletores(css) {
+      // regras do Google para html/body passam a valer para os "envelopes" dentro da sombra
+      return css
+        .replace(/(^|[\s,{}>+~(])html(?![\w-])/g, '$1.g-html')
+        .replace(/(^|[\s,{}>+~(])body(?![\w-])/g, '$1.g-body');
+    }
+
+    function absoluta(u) { try { return new URL(u, 'https://docs.google.com/').href; } catch (e) { return u; } }
+
+    function montar(html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script, noscript, iframe').forEach(function (n) { n.remove(); });
+      if (!doc.querySelector('table')) throw new Error('sem tabela');
+
+      var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+      var partes = [];
+      doc.querySelectorAll('link[rel~="stylesheet"]').forEach(function (l) {
+        partes.push('<link rel="stylesheet" href="' + absoluta(l.getAttribute('href')) + '">');
+      });
+      doc.querySelectorAll('style').forEach(function (st) {
+        partes.push('<style>' + ajustarSeletores(st.textContent) + '</style>');
+      });
+      partes.push('<style>' + CSS_LIMPEZA + '</style>');
+
+      doc.querySelectorAll('a[href]').forEach(function (a) {
+        a.setAttribute('href', absoluta(a.getAttribute('href')));
+        a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener');
+      });
+      doc.querySelectorAll('img[src]').forEach(function (im) { im.setAttribute('src', absoluta(im.getAttribute('src'))); });
+
+      var b = doc.body;
+      var classeBody = (b.getAttribute('class') || '');
+      var estiloBody = (b.getAttribute('style') || '');
+      root.innerHTML = partes.join('') +
+        '<div class="g-html ' + (doc.documentElement.getAttribute('class') || '') + '">' +
+        '<div class="g-body ' + classeBody + '" style="' + estiloBody.replace(/"/g, '&quot;') + '">' + b.innerHTML + '</div></div>';
+      return root;
+    }
+
+    function medir(root) {
+      var w = host.scrollWidth, h = host.scrollHeight;
+      var t = (root.querySelector ? root : host).querySelector('table');
+      if (t) {
+        var r = t.getBoundingClientRect(), f = folha.getBoundingClientRect(), sAtual = f.width / (folha.offsetWidth || 1) || 1;
+        w = Math.max(w, Math.ceil((r.right - f.left) / sAtual) + 8);
+        h = Math.max(h, Math.ceil((r.bottom - f.top) / sAtual) + 16);
+      }
+      folha.style.width = w + 'px';
+      folha.style.height = h + 'px';
+      return { w: w, h: h };
+    }
+
+    function modoPrincipal(html) {
+      var root = montar(html);
+      // mede sem transformação
+      folha.style.transform = 'none';
+      var m = medir(root);
+      Z.iniciar(m.w, m.h);
+      pronto(true);
+      // remede após carregar fontes/estilos do Google
+      setTimeout(function () { folha.style.transform = 'none'; var m2 = medir(root); Z.iniciar(m2.w, m2.h); }, 700);
+    }
+
+    function modoReserva() {
+      palco.classList.add('reserva');
+      // no modo reserva o zoom precisa ser o do navegador
+      document.getElementById('vp').setAttribute('content', 'width=device-width, initial-scale=1');
+      folha.remove();
+      var frame = document.createElement('iframe');
+      frame.title = titulo;
+      frame.addEventListener('load', function () { pronto(false); });
+      palco.insertBefore(frame, palco.firstChild);
+      var ifr = new URL(url.href); ifr.searchParams.set('widget','true'); ifr.searchParams.set('headers','false'); ifr.searchParams.set('chrome','false');
+      frame.src = ifr.href;
+    }
+
+    // ── ALTERNATIVA: dados da planilha em CSV direto do Google (mantém o zoom só na planilha) ──
+    function urlCsv() {
+      var c = new URL(url.href);
+      c.pathname = c.pathname.replace(/\/pubhtml$/, '/pub');
+      ['widget', 'headers', 'chrome'].forEach(function (k) { c.searchParams.delete(k); });
+      c.searchParams.set('output', 'csv');
+      return c.href;
+    }
+    function lerCsv(txt) {
+      var linhas = [], linha = [], campo = '', aspas = false;
+      for (var i = 0; i < txt.length; i++) {
+        var ch = txt[i];
+        if (aspas) {
+          if (ch === '"') { if (txt[i + 1] === '"') { campo += '"'; i++; } else aspas = false; }
+          else campo += ch;
+        } else if (ch === '"') aspas = true;
+        else if (ch === ',') { linha.push(campo); campo = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && txt[i + 1] === '\n') i++;
+          linha.push(campo); linhas.push(linha); linha = []; campo = '';
+        } else campo += ch;
+      }
+      if (campo !== '' || linha.length) { linha.push(campo); linhas.push(linha); }
+      return linhas;
+    }
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function modoCsv(txt) {
+      var linhas = lerCsv(txt);
+      // remove linhas e colunas totalmente vazias no fim
+      while (linhas.length && linhas[linhas.length - 1].every(function (c) { return !c.trim(); })) linhas.pop();
+      var nCol = 0;
+      linhas.forEach(function (l) { for (var j = l.length - 1; j >= 0; j--) if (l[j].trim()) { nCol = Math.max(nCol, j + 1); break; } });
+      if (!linhas.length || !nCol) throw new Error('csv vazio');
+      var corpo = linhas.map(function (l) {
+        var vazia = l.every(function (c) { return !c.trim(); });
+        var cel = [];
+        for (var j = 0; j < nCol; j++) cel.push('<td>' + esc((l[j] || '').trim()).replace(/\n/g, '<br>') + '</td>');
+        return '<tr' + (vazia ? ' class="vazia"' : '') + '>' + cel.join('') + '</tr>';
+      }).join('');
+      var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
+      root.innerHTML =
+        '<style>:host{all:initial;display:inline-block;background:#fff}' +
+        'table{border-collapse:collapse;font:13px/1.35 Arial,Helvetica,sans-serif;color:#1f2328;background:#fff}' +
+        'td{border:1px solid #d9d9d9;padding:5px 8px;vertical-align:top;white-space:nowrap}' +
+        'tr:first-child td{font-weight:700;background:#f3f4f1}' +
+        'tr.vazia td{border-left-color:transparent;border-right-color:transparent;height:10px;padding:0}' +
+        '</style><table>' + corpo + '</table>';
+      folha.style.transform = 'none';
+      var m = medir(root);
+      Z.iniciar(m.w, m.h);
+      pronto(true);
+    }
+
+    function comLimite(promessa, ms) {
+      return new Promise(function (ok, falha) {
+        var t = setTimeout(function () { falha(new Error('tempo')); }, ms);
+        promessa.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); falha(e); });
+      });
+    }
+
+    // 1º servidor do app (formatação original) → 2º CSV do Google → 3º iframe do Google
+    comLimite(fetch('/api/planilha?u=' + encodeURIComponent(embed.href)), 12000)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+      .then(function (html) { modoPrincipal(html); })
+      .catch(function (e1) {
+        console.warn('servidor da planilha falhou:', e1);
+        return comLimite(fetch(urlCsv()), 12000)
+          .then(function (r) { if (!r.ok) throw new Error('csv ' + r.status); return r.text(); })
+          .then(function (txt) { modoCsv(txt); })
+          .catch(function (e2) { console.warn('csv falhou:', e2); modoReserva(); });
+      });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1269 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* BODY */
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f3f4f6 0%, #f9fafb 100%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start; /* ✅ era center — em celular conteúdo longo ficava cortado */
+  padding: 20px;
+}
+
+/* CONTAINER — mesmo visual do admin-box */
+.container {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  width: 100%;
+  max-width: 900px;
+  padding: 30px 25px;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(15,23,42,0.18);
+}
+
+/* TÍTULOS */
+h1, h2 {
+  text-align: center;
+  color: #14162b;
+  margin-bottom: 15px;
+}
+
+h3 {
+  text-align: center;
+  color: #14162b;
+  margin: 25px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* BOTÕES */
+button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #4b5d3a;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: #37452a;
+}
+
+/* BOTÃO VOLTAR */
+.btn-voltar {
+  background: none;
+  color: #4b5d3a;
+  font-size: 14px;
+  margin-bottom: 10px;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  text-decoration: none;
+  width: auto;
+  display: inline-block;
+  padding: 4px 0;
+}
+
+.btn-voltar:hover {
+  background: none;
+  text-decoration: underline;
+  color: #4b5d3a;
+}
+
+/* INPUTS (SÓ TEXTO) */
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  max-width: 320px;
+  display: block;
+  margin: 0 auto 10px auto;
+  font-size: 16px; /* ✅ evita zoom automático no iOS ao focar */
+}
+
+/* RADIO E CHECKBOX */
+input[type="radio"],
+input[type="checkbox"] {
+  width: auto;
+  display: inline-block;
+  margin: 0;
+}
+
+/* TEXTAREA */
+textarea {
+  width: 100%;
+  min-height: 140px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  resize: vertical;
+  font-size: 16px; /* ✅ evita zoom no iOS */
+  margin-bottom: 10px;
+}
+
+/* ========================= */
+/* ===== DISPONIBILIDADE ==== */
+/* ========================= */
+
+.botoes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.btn-disponibilidade {
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid #d0d7e2;
+  background: #f9fafb;
+  color: #4b5d3a;
+  text-align: center;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: 0.2s;
+}
+
+.btn-disponibilidade:hover {
+  background: #f3f4f6;
+}
+
+.btn-disponibilidade.ativo {
+  background: #4b5d3a;
+  color: white;
+  border: 2px solid #4b5d3a;
+  transform: scale(1.02);
+}
+
+/* ========================= */
+/* ===== COMPROMISSOS ====== */
+/* ========================= */
+
+.compromissos-page .grupo {
+  margin-top: 30px;
+}
+
+.compromissos-page .grupo h3 {
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+.compromissos-page .lista-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.compromissos-page .item-compromisso {
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  background: #f9fafb;
+  padding: 14px 18px;
+  border-radius: 12px;
+}
+
+.compromissos-page .linha-compromisso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.compromissos-page .linha-compromisso input {
+  transform: scale(1.2);
+}
+
+.compromissos-page .linha-compromisso span {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.compromissos-page .item-compromisso:hover {
+  box-shadow: 0 4px 10px rgba(15,23,42,0.06);
+}
+
+/* ========================= */
+/* ===== AÇÕES POR ITEM ==== */
+/* ========================= */
+
+.acoes-item {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap; /* ✅ botões não saem da tela em celular estreito */
+}
+
+.btn-editar-item,
+.btn-excluir-item {
+  width: auto;
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+  margin-top: 0;
+}
+
+.btn-editar-item {
+  background: #64748b;
+}
+
+.btn-editar-item:hover {
+  background: #475569;
+}
+
+.btn-excluir-item {
+  background: #dc2626;
+}
+
+.btn-excluir-item:hover {
+  background: #b91c1c;
+}
+
+/* ========================= */
+/* ===== GRUPO TÍTULO ====== */
+/* ========================= */
+
+.linha-grupo-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.acoes-grupo {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap; /* ✅ botões quebram para a linha seguinte se necessário */
+}
+
+.btn-editar-grupo,
+.btn-adicionar-item {
+  width: auto;
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+  margin-top: 0;
+}
+
+.btn-editar-grupo { background: #64748b; }
+.btn-editar-grupo:hover { background: #475569; }
+.btn-adicionar-item { background: #16a34a; }
+.btn-adicionar-item:hover { background: #15803d; }
+
+/* ========================= */
+/* ===== FILTROS ===== */
+/* ========================= */
+
+#filtros {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap; /* ✅ era nowrap — em celular os itens saíam da tela */
+  margin-bottom: 10px;
+}
+
+/* selects */
+#filtros select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  color: #14162b;
+  font-size: 14px;
+  flex: 1 1 140px; /* ✅ cresce e encolhe conforme o espaço disponível */
+  min-width: 120px;
+  max-width: 100%;
+}
+
+/* caixa de busca */
+.busca-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 160px; /* ✅ também responsivo */
+  min-width: 120px;
+  max-width: 100%;
+}
+
+/* ✅ input de busca ocupa o espaço disponível em vez de ter largura fixa */
+.busca-box input {
+  height: 36px;
+  padding: 0 10px;
+  margin: 0;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  color: #14162b;
+  flex: 1;
+  width: 100%; /* ✅ era 180px fixo */
+  font-size: 14px;
+}
+
+/* botão lupa */
+.busca-box button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  background: #4b5d3a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.busca-box button span {
+  font-size: 14px;
+}
+
+/* ========================= */
+/* ===== RESPOSTAS ========= */
+/* ========================= */
+
+.item-resposta {
+  background: #f9fafb;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+/* ========================= */
+/* ===== EVENTOS =========== */
+/* ========================= */
+
+.grupo-evento {
+  margin-top: 25px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15,23,42,0.10);
+}
+
+.grupo-evento h3 {
+  background: #64748b;
+  color: #14162b;
+  padding: 12px 16px;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 0;
+  letter-spacing: 0.3px;
+}
+
+.lista-pessoas {
+  background: #f3f4f6;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.item-pessoa {
+  background: rgba(255,255,255,0.65);
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+  border: 1px solid rgba(255,255,255,0.9);
+}
+
+.item-pessoa strong {
+  display: block;
+  font-size: 14px;
+  color: #14162b;
+}
+
+.item-pessoa span {
+  font-size: 12px;
+  color: #5c6584;
+}
+.identificacao-page input[type="radio"] {
+  display: none;
+}
+.identificacao-page .radio-item {
+  display: inline-block;
+  margin: 5px;
+  cursor: pointer;
+}
+
+.identificacao-page .radio-item span {
+  display: block;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid #4b5d3a;
+  background: #f9fafb;
+  color: #4b5d3a;
+  font-size: 14px;
+  font-weight: 500;
+  transition: 0.2s;
+}
+.identificacao-page .radio-item input:checked + span {
+  background: #4b5d3a;
+  color: white;
+}
+.identificacao-page .radio-group {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.identificacao-page #campo-instrumento input {
+  margin-top: 5px;
+}
+#popup-sucesso {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15,23,42,0.5);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+#popup-sucesso .conteudo {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  text-align: center;
+  max-width: 300px;
+  width: 88%; /* ✅ era 80% — ocupa mais em celulares pequenos */
+}
+
+#popup-justificativa .conteudo {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  width: 93%; /* ✅ era 90% */
+  max-width: 500px;
+  max-height: 85vh; /* ✅ era 80vh — mais espaço em celular */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch; /* ✅ scroll suave no iOS */
+  text-align: left;
+}
+
+.justificativa-item {
+  margin-bottom: 20px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+.justificativa-item p {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.justificativa-item textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+  resize: vertical;
+}
+.titulo-justificativa {
+  text-align: center;
+  font-weight: bold;
+  font-size: 15px;
+  margin-bottom: 15px;
+}
+.acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+  flex-wrap: wrap; /* ✅ botões do popup não saem da tela */
+}
+
+.btn-primary {
+  background: #4b5d3a;
+  color: white;
+}
+
+.btn-secondary {
+  background: #e5e7eb;
+  color: #14162b;
+}
+
+/* ========================= */
+/* ===== LOGIN MELHORADO ==== */
+/* ========================= */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f3f4f6 0%, #f9fafb 100%);
+  padding: 20px;
+}
+
+.login-box {
+  background: white;
+  border-radius: 16px;
+  padding: 40px 35px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 20px 60px rgba(15,23,42,0.2);
+}
+
+.login-box .logo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-box .logo h1 {
+  font-size: 20px;
+  color: #4b5d3a;
+  margin-bottom: 4px;
+}
+
+.login-box .logo p {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.login-box .campo {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.login-box .campo label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.login-box .campo input {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 16px; /* ✅ evita zoom no iOS */
+  transition: 0.2s;
+  margin: 0;
+  display: block;
+}
+
+.login-box .campo input:focus {
+  border-color: #4b5d3a;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(75,93,58,0.12);
+}
+
+.login-box .btn-entrar {
+  width: 100%;
+  padding: 14px;
+  background: #4b5d3a;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: 0.2s;
+  letter-spacing: 0.3px;
+}
+
+.login-box .btn-entrar:hover {
+  background: #37452a;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(75,93,58,0.30);
+}
+
+.login-box .btn-voltar-login {
+  display: block;
+  text-align: center;
+  margin-top: 16px;
+  font-size: 13px;
+  color: #94a3b8;
+  cursor: pointer;
+  background: none;
+  border: none;
+  width: 100%;
+}
+
+.login-box .btn-voltar-login:hover {
+  color: #37452a;
+  background: none;
+}
+
+/* ========================= */
+/* == CARDS DE PESSOA CLICÁVEIS (disponibilidades) == */
+/* ========================= */
+
+.item-pessoa {
+  background: #f9fafb;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s;
+  position: relative;
+}
+
+.item-pessoa:hover {
+  background: #f9fafb;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.08);
+}
+
+.item-pessoa.selecionado {
+  background: #fee2e2;
+  border: 2px solid #dc2626;
+}
+
+.item-pessoa strong {
+  display: block;
+  font-size: 14px;
+}
+
+.item-pessoa span {
+  font-size: 12px;
+  color: #666;
+}
+
+.item-pessoa .badge-excluir {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #dc2626;
+  color: rgb(255, 255, 255);
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  display: none;
+}
+
+.item-pessoa.selecionado .badge-excluir {
+  display: flex;
+}
+
+/* barra de ações de disponibilidades */
+.barra-acoes-disp {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.barra-acoes-disp button {
+  width: auto;
+  padding: 7px 16px;
+  font-size: 13px;
+  margin-top: 0;
+  border-radius: 8px;
+  flex: 1 1 auto; /* ✅ os botões crescem proporcionalmente em celular */
+  max-width: 220px;
+}
+
+.btn-excluir-selecionados-disp { background: #dc2626; }
+.btn-excluir-selecionados-disp:hover { background: #b91c1c; }
+.btn-resetar-disp { background: #94a3b8; }
+.btn-resetar-disp:hover { background: #64748b; }
+
+/* ========================= */
+/* == COMPROMISSOS CLEAN ==== */
+/* ========================= */
+
+.compromissos-page .grupo {
+  margin-top: 24px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15,23,42,0.10);
+}
+
+.compromissos-page .linha-grupo-titulo {
+  background: #64748b;
+  padding: 12px 16px;
+  border-radius: 0;
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drag-handle-grupo {
+  cursor: grab;
+  color: #14162b;
+  font-size: 20px;
+  padding: 0 6px 0 0;
+  flex-shrink: 0;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  opacity: 0.6;
+}
+.drag-handle-grupo:hover { opacity: 1; }
+.drag-handle-grupo:active { cursor: grabbing; }
+
+.compromissos-page .linha-grupo-titulo h3 {
+  color: #14162b;
+  font-size: 14px;
+  margin: 0;
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  min-width: 0; /* ✅ evita overflow do texto sobre os botões */
+  word-break: break-word;
+}
+
+.compromissos-page .lista-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+.compromissos-page .item-compromisso {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  background: #f3f4f6;
+  padding: 12px 16px;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap; /* ✅ texto e botões quebram em telas estreitas */
+}
+
+.compromissos-page .item-compromisso:last-child {
+  border-bottom: none;
+}
+
+.compromissos-page .linha-compromisso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0; /* ✅ evita overflow de texto longo */
+}
+
+.compromissos-page .linha-compromisso span {
+  font-size: 14px;
+  font-weight: 500;
+  color: #14162b;
+  word-break: break-word; /* ✅ quebra palavras longas */
+}
+
+.compromissos-page .acoes-item {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+/* ========================= */
+/* ===== LAYOUT ADMIN ====== */
+/* ========================= */
+
+.admin-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: linear-gradient(135deg, #f3f4f6 0%, #f9fafb 100%);
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+
+
+.admin-box {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  backdrop-filter: none;
+  border-radius: 16px;
+  padding: 24px 16px;
+  width: 100%;
+  max-width: 900px;
+  box-shadow: 0 8px 32px rgba(15,23,42,0.18);
+}
+
+/* Título padrão */
+.admin-box h2 {
+  text-align: center;
+  color: #14162b;
+  margin-bottom: 15px;
+}
+
+.admin-box .btn-voltar {
+  margin-bottom: 15px;
+  color: #4b5d3a;
+}
+
+.admin-box .btn-voltar:hover {
+  color: #14162b;
+}
+
+/* Páginas com iframe (escala, repertórios) — restaura layout full-screen */
+body.iframe-page {
+  background: #f3f4f6 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding: 0 !important;
+  height: 100vh !important;
+  min-height: 100vh !important;
+  overflow: hidden !important;
+}
+
+/* ========================= */
+/* ===== MEDIA QUERIES ====== */
+/* ========================= */
+
+@media (max-width: 480px) {
+  /* Body com menos padding em telas muito pequenas */
+  body {
+    padding: 12px;
+  }
+
+  /* Com sidebar no celular: ocupa tudo sem deslocamento */
+  body.has-sidebar {
+    padding: 52px 12px 12px 12px !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+  }
+
+  /* Admin box sem bordas arredondadas ocupando mais espaço */
+  .admin-box {
+    padding: 18px 12px;
+    border-radius: 12px;
+  }
+
+  /* Container público também */
+  .container {
+    padding: 20px 14px;
+    border-radius: 12px;
+  }
+
+  /* Filtros em coluna única em telas muito pequenas */
+  #filtros {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #filtros select,
+  .busca-box {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .busca-box input {
+    width: 100%;
+  }
+
+  /* Barra de ações de disponibilidades em coluna */
+  .barra-acoes-disp {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .barra-acoes-disp button {
+    max-width: 100%;
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Popups com mais margem lateral */
+  #popup-sucesso .conteudo,
+  #popup-justificativa .conteudo {
+    width: 95%;
+    padding: 16px;
+  }
+
+  /* Botões de ação dos grupos empilhados — mantém linha-grupo-titulo em row para o handle aparecer */
+  .compromissos-page .linha-grupo-titulo {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .acoes-grupo {
+    justify-content: center;
+  }
+
+  /* Pessoas em grid de 2 colunas mínimas */
+  .lista-pessoas {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 10px;
+    gap: 8px;
+  }
+
+  /* Selects e inputs de usuários */
+  .secao-body input,
+  .secao-body select {
+    font-size: 16px; /* evita zoom no iOS */
+  }
+}
+/* ================================================ */
+/* ===== CORREÇÕES FINAIS v7                  ====== */
+/* ================================================ */
+
+/* 1. SIDEBAR SEMPRE CLICÁVEL
+   Quando sidebar está aberta, bloqueia cliques em todo o body */
+body.sb-sidebar-aberta > *:not(.sb-spacer) {
+  pointer-events: none !important;
+}
+
+/* 2. Garante que overlay e sidebar sejam sempre clicáveis */
+#sb-overlay,
+#sidebar-admin,
+.sidebar-topbar,
+.sidebar-admin,
+.sidebar-overlay {
+  pointer-events: auto !important;
+}
+
+/* 3. CARDS mobile: grid 3 colunas */
+@media (max-width: 1023px) {
+  .item-pessoa .badge-excluir {
+    display: none !important;
+  }
+
+  .grupo-evento h3 {
+    font-size: 14px !important;
+    padding: 12px 16px !important;
+    text-align: center !important;
+  }
+
+  .lista-pessoas {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .item-pessoa {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 85px !important;
+    padding: 12px 8px !important;
+    border-radius: 12px !important;
+    text-align: center !important;
+  }
+
+  .item-pessoa strong {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    margin-bottom: 3px !important;
+    text-align: center !important;
+    word-break: break-word !important;
+    display: block !important;
+  }
+
+  .item-pessoa span,
+  .item-pessoa small {
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    text-align: center !important;
+    display: block !important;
+  }
+}
+
+/* 4. BODY em mobile: display block para scroll correto */
+body.sb-mobile.admin-page {
+  display: block !important;
+  padding: 0 !important;
+}
+
+body.sb-mobile.admin-page .admin-box {
+  width: calc(100% - 24px) !important;
+  max-width: 100% !important;
+  margin: 0 auto 20px auto !important;
+  padding-top: 16px !important;
+  box-sizing: border-box !important;
+}
+
+/* 5. Filtros lado a lado */
+body.sb-mobile #filtros {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+body.sb-mobile #filtros select {
+  flex: 1 1 140px !important;
+  height: 36px !important;
+  font-size: 13px !important;
+  min-width: 0 !important;
+}
+body.sb-mobile .busca-box {
+  flex: 1 1 140px !important;
+  min-width: 0 !important;
+}
+body.sb-mobile .barra-acoes-disp {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+body.sb-mobile .barra-acoes-disp button {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  padding: 8px 6px !important;
+  font-size: 11px !important;
+  white-space: nowrap !important;
+}
+/* Garante 6 colunas no desktop */
+@media (min-width: 1024px) {
+  .lista-pessoas {
+    grid-template-columns: repeat(6, 1fr) !important;
+  }
+  /* No desktop o badge só aparece quando selecionado — igual ao CSS original */
+  .item-pessoa.selecionado .badge-excluir {
+    display: flex !important;
+  }
+}
+
+/* Evita zoom no iOS ao focar inputs — font-size mínimo 16px */
+@media (max-width: 1023px) {
+  .busca-box input,
+  #filtros select,
+  input[type="text"],
+  input[type="search"],
+  select {
+    font-size: 16px !important;
+  }
+}
+/* ================================================================ */
+/* ===== REDESIGN 2026 v2 — visual profissional e consistente ====== */
+/* ================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --ink: #14162b;          /* texto de título — não usar como fundo de sidebar */
+  --sidebar-bg: #ffffff;   /* cinza neutro para sidebar / topo do app (PWA) */
+  --ink-soft: #1d2040;     /* hover em áreas escuras */
+  --text: #1a1d2e;
+  --text-muted: #6b7280;
+  --brand: #4b5d3a;        /* única cor de destaque do app — verde musgo */
+  --brand-dark: #37452a;
+  --brand-light: #eaf0e2;
+  --secondary: #64748b;    /* ações neutras (editar, abas, cabeçalhos de grupo) */
+  --secondary-dark: #475569;
+  --success: #16a34a;
+  --success-dark: #15803d;
+  --danger: #dc2626;
+  --danger-dark: #b91c1c;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #f9fafb;
+  --border: #ebebeb;
+  --shadow-soft: 0 1px 2px rgba(19,23,34,0.04), 0 8px 24px -8px rgba(19,23,34,0.12);
+  --shadow-elevated: 0 20px 50px rgba(15,23,42,0.16);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+* { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+/* Fundo neutro e uniforme — sem gradiente decorativo */
+body,
+.login-page,
+.admin-page,
+body.iframe-page {
+  background: var(--canvas) !important;
+}
+
+/* Cartões / caixas principais: superfície branca com sombra discreta */
+.container,
+.admin-box {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+
+h1, h2, h3 { color: var(--ink); letter-spacing: -0.01em; }
+h1, h2 { font-weight: 800; }
+
+/* Botões: cor de marca única, sem gradiente, feedback discreto */
+button {
+  background: var(--brand);
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  box-shadow: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+button:hover { background: var(--brand-dark); }
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--brand-light);
+}
+
+.btn-primary { background: var(--brand) !important; }
+.btn-primary:hover { background: var(--brand-dark) !important; }
+.btn-secondary { background: var(--surface-soft) !important; color: var(--ink) !important; border: 1px solid var(--border) !important; box-shadow: none !important; }
+.btn-secondary:hover { background: var(--border) !important; }
+
+.btn-adicionar-item { background: var(--success) !important; }
+.btn-adicionar-item:hover { background: var(--success-dark) !important; }
+.btn-excluir-item, .btn-excluir-selecionados-disp { background: var(--danger) !important; }
+.btn-excluir-item:hover, .btn-excluir-selecionados-disp:hover { background: var(--danger-dark) !important; }
+.btn-editar-item, .btn-editar-grupo { background: var(--secondary) !important; }
+.btn-editar-item:hover, .btn-editar-grupo:hover { background: var(--secondary-dark) !important; }
+.btn-resetar-disp { background: #94a3b8 !important; }
+.btn-resetar-disp:hover { background: var(--secondary) !important; }
+
+/* Inputs / selects: anel de foco discreto na cor da marca */
+input[type="text"], input[type="email"], input[type="password"],
+input[type="search"], textarea, #filtros select, .busca-box input {
+  border: 1.5px solid var(--border) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus,
+input[type="search"]:focus, textarea:focus, #filtros select:focus, .busca-box input:focus {
+  outline: none;
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px var(--brand-light);
+}
+
+.btn-voltar, .btn-voltar-login { color: var(--brand) !important; }
+.btn-voltar:hover, .btn-voltar-login:hover { color: var(--brand-dark) !important; }
+
+/* Login: cartão com sombra elevada, sem gradiente vistoso */
+.login-box {
+  box-shadow: var(--shadow-elevated) !important;
+  border: 1px solid var(--border);
+}
+
+/* Cabeçalhos de grupo/evento/seção: cinza neutro — mantém a tela "limpa",
+   deixando o verde reservado só para botões e ações */
+.grupo-evento h3,
+.compromissos-page .linha-grupo-titulo,
+.secao-header {
+  background: var(--secondary) !important;
+  color: #ffffff !important;
+}
+.compromissos-page .linha-grupo-titulo h3,
+.secao-header h3 { color: #ffffff !important; }
+
+/* Cards de pessoa: superfície branca com friso cinza, ligando visualmente
+   ao cabeçalho cinza do grupo acima */
+.item-pessoa {
+  background: #ffffff !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--secondary) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 2px rgba(15,23,42,0.05) !important;
+  transition: box-shadow 0.15s ease, transform 0.12s ease;
+}
+.item-pessoa:hover {
+  box-shadow: 0 6px 16px rgba(15,23,42,0.10) !important;
+  transform: translateY(-1px);
+}
+.item-pessoa.selecionado {
+  background: #fee2e2 !important;
+  border-color: var(--danger) !important;
+  border-left-color: var(--danger) !important;
+}
+
+/* Botões de topo (ex.: "Quem respondeu" / "Lembrar pendentes"): mesma
+   família de cor — um cheio (ação principal) e um contornado (secundária) —
+   em vez de dois verdes diferentes competindo entre si */
+.btn-outline-brand {
+  background: #ffffff !important;
+  color: var(--brand) !important;
+  border: 1.5px solid var(--brand) !important;
+  box-shadow: none !important;
+}
+.btn-outline-brand:hover {
+  background: var(--brand-light) !important;
+}
+
+/* Barra de rolagem discreta */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--secondary); }
+
+::selection { background: var(--brand-light); color: var(--ink); }
+
+
+/* ================================================================ */
+/* ===== VISUAL UNIFICADO (igual ao app público)                 ==== */
+/* ================================================================ */
+:root { --brand-50: #eef2e8; --brand-700: #334027; --ink-ui: #131722; }
+.container, .admin-box { border-radius: 20px !important; border-color: #ebebeb !important; }
+.admin-box h2 { letter-spacing: -0.02em; text-align: center; }
+button { border-radius: 14px; }
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], textarea, select,
+#filtros select, .busca-box input { border-radius: 14px !important; }
+/* Cabeçalhos de grupo: verde claro (como os destaques do app) em vez de cinza */
+.grupo-evento h3,
+.compromissos-page .linha-grupo-titulo,
+.secao-header {
+  background: var(--brand-50) !important;
+  color: var(--brand-700) !important;
+}
+.compromissos-page .linha-grupo-titulo h3,
+.secao-header h3 { color: var(--brand-700) !important; }
+.item-pessoa { border-left-color: var(--brand) !important; border-radius: 12px !important; }
+.btn-editar-item, .btn-editar-grupo { background: #f3f4f1 !important; color: var(--ink-ui) !important; }
+.btn-editar-item:hover, .btn-editar-grupo:hover { background: #e7e8e4 !important; }
+::selection { background: var(--brand-50); color: var(--ink-ui); }
+
+/* Abas ativas e filtros selecionados: verde do app */
+.aba.ativa, .filtro-btn.ativo { background: var(--brand) !important; color: #fff !important; border-color: var(--brand) !important; }
+/* Faixas de título de seção / cartões: verde claro */
+.secao-header, .lista-usuarios-header, .card-pessoa h3, .card-evento h3 {
+  background: var(--brand-50) !important; color: var(--brand-700) !important;
+}
+.secao-header h3, .lista-usuarios-header h3 { color: var(--brand-700) !important; }
+/* Botões secundários (editar, limpar, selecionar, alternar, copiar): cinza claro */
+.btn-editar-min, .btn-editar-usuario, .btn-limpar-filtro, .btn-sel, .btn-toggle, .btn-copiar {
+  background: #f3f4f1 !important; color: var(--ink-ui) !important; border: 1px solid #ebebeb !important;
+}
+.btn-editar-min:hover, .btn-editar-usuario:hover, .btn-limpar-filtro:hover, .btn-sel:hover, .btn-toggle:hover, .btn-copiar:hover {
+  background: #e7e8e4 !important;
+}
+
+/* Caixas internas: brancas (antes cinza) */
+.secao-body, .membro-item, .usuario-item { background: #ffffff !important; }
+.membro-item, .usuario-item { border-bottom: 1px solid #f0f0ee !important; }

@@ -141,7 +141,7 @@ async function desconhecido(m, conteudo) {
   if (parou || (antes && antes.optout && t !== 'voltar')) return;
   const desde = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const enviadas = await W.db(`whatsapp_mensagens?select=texto&telefone=eq.${encodeURIComponent(m.from)}&criado_em=gte.${desde}`);
-  if (enviadas.some(x => x.texto === BOAS_VINDAS)) return;
+  if (enviadas.some(x => x.texto === BOAS_VINDAS) || await W.nicoDesligado([id])) return;
   try {
     const wa = await W.enviarMensagem(m.from, W.texto(BOAS_VINDAS));
     await W.db('whatsapp_mensagens', { method: 'POST', prefer: 'return=minimal', body: { wa_message_id: wa, telefone: m.from, texto: BOAS_VINDAS } });
@@ -167,12 +167,15 @@ async function interpretar(m, conteudo) {
   const falar = (msg) => W.enviarMensagem(m.from, W.texto(msg))
     .then(id => W.db('whatsapp_mensagens', { method: 'POST', prefer: 'return=minimal', body: { wa_message_id: id, telefone: m.from, texto: msg } }))
     .catch(e => console.error('resposta:', e.message));
+  // Nicó desligado nesta conversa: respostas automáticas só para quem tocou num botão
+  const ativo = !(await W.nicoDesligado(meus));
+  const auto = (msg) => ativo || m.type === 'button' ? falar(msg) : undefined;
 
   // quem é só do coral e escreve fora de uma consulta: orienta, no máximo 1x por dia
   const orientar = async () => {
     const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const enviadas = await W.db(`whatsapp_mensagens?select=texto&telefone=eq.${encodeURIComponent(m.from)}&criado_em=gte.${desde}`);
-    if (!enviadas.some(x => x.texto === PROCURE)) await falar(PROCURE);
+    if (!enviadas.some(x => x.texto === PROCURE)) await auto(PROCURE);
   };
 
   await patch({ ultima_msg_em: new Date().toISOString() });
@@ -184,7 +187,7 @@ async function interpretar(m, conteudo) {
   // áudio que não deu para transcrever nunca é gravado como resposta ou motivo
   if (semTexto) {
     if (fora) return orientar();
-    return A.liberado(m.from) || await A.emColeta(m.from) ? falar('Não consegui ouvir este áudio. Pode escrever, por favor?') : undefined;
+    return (ativo && A.liberado(m.from)) || await A.emColeta(m.from) ? falar('Não consegui ouvir este áudio. Pode escrever, por favor?') : undefined;
   }
   // resposta ao convite do coral: trata antes do assistente, para não virar disponibilidade do mês
   const citada = m.context && m.context.id;
@@ -204,17 +207,17 @@ async function interpretar(m, conteudo) {
   }
 
   // consultas e disponibilidade pela conversa (ligado pela variável ASSISTENTE_NUMEROS)
-  if (!fora && await A.atender({ m, conteudo, meus, porAudio })) return;
+  if (!fora && await A.atender({ m, conteudo, meus, porAudio, pausado: !ativo })) return;
 
   // o pedido do link é respondido sempre, mesmo sem disparo recente
   if (!fora && (t === 'enviar disponibilidade' || t === 'enviar datas' || t === 'informar datas' || t === 'atualizar datas' || t === 'responder' || t === 'ver datas')) {
-    return falar(`Informe suas datas pelo aplicativo: ${W.APP_URL.replace(/\/$/, '')}/identificacao.html`);
+    return auto(`Informe suas datas pelo aplicativo: ${W.APP_URL.replace(/\/$/, '')}/identificacao.html`);
   }
 
   const assunto = fora ? null : pergunta(t);
   if (assunto) {
     const base = W.APP_URL.replace(/\/$/, '');
-    return falar(assunto === 'escala' ? `Veja a escala aqui: ${base}/escala.html` : `Veja os repertórios aqui: ${base}/repertorios.html`);
+    return auto(assunto === 'escala' ? `Veja a escala aqui: ${base}/escala.html` : `Veja os repertórios aqui: ${base}/repertorios.html`);
   }
 
   // a que comunicação a pessoa está respondendo?
@@ -267,16 +270,16 @@ async function interpretar(m, conteudo) {
     }
     if (!evento) return anotar(conteudo); // escala e outros: só guarda a resposta
     await anotar(conteudo);
-    return falar('Recebemos sua mensagem. Para confirmar, responda TENHO DISPONIBILIDADE ou NÃO POSSO.');
+    return auto('Recebemos sua mensagem. Para confirmar, responda TENHO DISPONIBILIDADE ou NÃO POSSO.');
   }
 
   const link = `${app.replace(/\/$/, '')}/identificacao.html`;
-  if (meus.length > 1) return falar(`Há mais de uma pessoa com este número. Informe a disponibilidade pelo aplicativo: ${link}`);
+  if (meus.length > 1) return auto(`Há mais de uma pessoa com este número. Informe a disponibilidade pelo aplicativo: ${link}`);
 
   const [cfg] = await W.db('configuracoes?select=respostas_ativas&id=eq.2');
   const mesRef = com.contexto && com.contexto.mes_ref;
   if ((cfg && cfg.respostas_ativas === false) || !mesRef || mesRef !== await W.mesAtivo()) {
-    return falar('O período de envio desta disponibilidade está encerrado. Fale com a coordenação.');
+    return auto('O período de envio desta disponibilidade está encerrado. Fale com a coordenação.');
   }
   const [mb] = await W.db(`membros?select=nome,ministerio,tipo,instrumento&id=eq.${encodeURIComponent(d.membro_id)}`);
   if (!mb) return;
@@ -288,14 +291,23 @@ async function interpretar(m, conteudo) {
   const musica = String(mb.ministerio || '').includes('Música');
   const tudo = musica && SIM.includes(t);
   const nada = !musica && (NAO.includes(t) || NAO_CURTO.includes(t));
+  // confere primeiro: quem já respondeu (pelo app, por exemplo) não recebe cobrança
+  const ja = await W.db(`disponibilidades?select=id&mes_ref=eq.${mesRef}&nome_pessoa=eq.${encodeURIComponent(mb.nome)}&limit=1`);
+  if (ja.length) {
+    await anotar(conteudo);
+    // "ok", "obrigado" etc. não precisam de resposta
+    if (!tudo && !nada && !A.JA_RESPONDI.test(t)) return;
+    return auto(`Sua disponibilidade deste mês já está registrada. Obrigado! Para alterar, use o aplicativo: ${link}`);
+  }
+  if (A.JA_RESPONDI.test(t)) {
+    await anotar(conteudo);
+    return auto(`Ainda não encontrei a sua disponibilidade deste mês. Confira no aplicativo se ficou salva: ${link}`);
+  }
   if (!tudo && !nada) {
     await anotar(conteudo);
     const dica = musica ? 'Se pode em TODAS as datas, responda: TENHO DISPONIBILIDADE.' : 'Se não pode em nenhuma data, responda: NÃO POSSO.';
-    return falar(`Para marcar as datas certas, use o aplicativo: ${link}\n\n${dica}`);
+    return auto(`Para marcar as datas certas, use o aplicativo: ${link}\n\n${dica}`);
   }
-
-  const ja = await W.db(`disponibilidades?select=id&mes_ref=eq.${mesRef}&nome_pessoa=eq.${encodeURIComponent(mb.nome)}&limit=1`);
-  if (ja.length) return falar(`Sua disponibilidade deste mês já foi enviada. Para alterar, use o aplicativo: ${link}`);
 
   await W.db('disponibilidades', { method: 'POST', prefer: 'return=minimal', body: {
     nome_pessoa: mb.nome, ministerio: mb.ministerio, tipo: mb.tipo || '', instrumento: mb.instrumento || '', mes_ref: mesRef,

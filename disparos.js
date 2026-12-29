@@ -167,13 +167,13 @@
 
   /* ───────── mensagem ───────── */
   function cartoes() {
-    const item = (v, nome, resumo) => `<button type="button" class="dp-modelo ${$('cp-modelo').value === v ? 'ativo' : ''}" data-m="${v}"><b>${esc(nome)}</b><small>${esc(resumo)}</small></button>`;
+    const item = (v, nome, tipo) => `<button type="button" class="dp-modelo ${$('cp-modelo').value === v ? 'ativo' : ''}" data-m="${v}"><b>${esc(nome)}</b><small>${esc(tipo)}</small></button>`;
     // procura no nome e em todo o texto do modelo (cabeçalho, corpo, rodapé), sem ligar para acento
     const t = semAcento($('dp-busca-modelo').value).trim();
     const achou = (...textos) => semAcento(textos.join(' ')).includes(t);
     const achados = modelos.map((m, i) => [m, i]).filter(([m]) => achou(m.name, bonito(m.name), ...m.components.map(c => c.text || '')));
-    const html = (achou('Texto livre') ? item('texto', 'Texto livre', 'Escreva do seu jeito. Só para janela aberta.') : '') +
-      achados.map(([m, i]) => item(String(i), bonito(m.name), (m.components.find(c => c.type === 'BODY') || {}).text || '')).join('');
+    const html = (achou('Texto livre') ? item('texto', 'Texto livre', 'Serviço · só janela aberta') : '') +
+      achados.map(([m, i]) => item(String(i), m.name, { UTILITY: 'Utilidade', MARKETING: 'Marketing', AUTHENTICATION: 'Autenticação' }[m.category] || m.category || '')).join('');
     $('dp-modelos').innerHTML = html + (!carregouModelos ? '<p class="dp-vazio">Carregando modelos...</p>'
       : !html ? '<p class="dp-vazio">Nenhum modelo encontrado.</p>' : !modelos.length ? '<p class="dp-vazio">Nenhum modelo aprovado ainda.</p>' : '');
   }
@@ -346,9 +346,9 @@
   .dp-publico .verde{background:#e2f7ee} .dp-publico .verde b{color:#00755f} .dp-publico .ambar{background:#fdf3e1} .dp-publico .ambar b{color:#96620c}
   #cp-contagem{margin:6px 0 0;font-size:12.5px;color:#667781;min-height:4px}
   .dp-modelos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:0;max-height:276px;overflow-y:auto;padding:2px}
-  ${F} .dp .dp-modelo{display:flex;flex-direction:column;gap:5px;align-items:stretch;justify-content:flex-start;height:86px;padding:11px 13px;border:1.5px solid #e6eaec;border-radius:14px;background:#fff;color:#111b21;text-align:left;overflow:hidden}
+  ${F} .dp .dp-modelo{display:flex;flex-direction:column;gap:5px;align-items:stretch;justify-content:flex-start;height:68px;padding:11px 13px;border:1.5px solid #e6eaec;border-radius:14px;background:#fff;color:#111b21;text-align:left;overflow:hidden}
   ${F} .dp .dp-modelo:hover{border-color:#9fd5c7} ${F} .dp .dp-modelo.ativo{border-color:#00a884;background:#e7f8f2;box-shadow:0 0 0 3px rgba(0,168,132,.15)}
-  .dp-modelo b{font-size:13.5px} .dp-modelo small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:16px;color:#667781;font-weight:400}
+  .dp-modelo b{font-size:13.5px;overflow-wrap:anywhere;line-height:17px} .dp-modelo small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:16px;color:#667781;font-weight:400}
   .dp label{display:block;margin:12px 0 0;font-size:12px;font-weight:700;color:#54656f;text-align:left}
   .dp label small{display:block;margin-top:4px;font-weight:400;color:#8696a0}
   ${F} .dp :is(input[type=datetime-local],input[data-k]:not([type=hidden]),input[data-k][type=text],textarea){display:block;width:100%;max-width:none;box-sizing:border-box;margin:5px 0 0;padding:10px 12px;border:1px solid #d1d7db;border-radius:12px;background:#fff;font-size:14px;color:#111b21}

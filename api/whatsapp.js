@@ -68,11 +68,6 @@ function partesDoModelo(com, nome) {
   };
 }
 
-const extras = () => Promise.all([
-  W.dbTudo('whatsapp_mensagens?select=*&order=wa_message_id'),
-  W.dbTudo('whatsapp_reacoes?select=*&order=wa_message_id,de')
-]);
-
 async function contatoAberto(membro_id) {
   const [c] = await W.db(`whatsapp_contatos?select=telefone,ultima_msg_em,optout&membro_id=eq.${encodeURIComponent(String(membro_id || ''))}`);
   if (!c || !c.telefone) throw new Error('Contato sem telefone');
@@ -356,25 +351,35 @@ const ACOES = {
 
   // lista da esquerda: uma conversa por pessoa com telefone
   async conversas() {
-    const [membros, contatos, recebidas, enviadas, fora] = await Promise.all([
+    const [membros, contatos, recebidas, linhas, fora, coms, diretas] = await Promise.all([
       W.dbTudo('membros?select=id,nome&ativo=eq.true&pendente=not.is.true&order=nome'),
       W.dbTudo('whatsapp_contatos?select=membro_id,telefone,ultima_msg_em,grupos&order=membro_id'),
       W.dbTudo('whatsapp_recebidas?select=*&order=wa_message_id'),
-      W.dbTudo('whatsapp_destinatarios?select=*,com:whatsapp_comunicacoes(*)&status=in.(enviada,entregue,lida,falhou)&order=id'),
-      deFora()
+      // só as colunas usadas; cada comunicação vem uma vez, e não repetida em cada destinatário
+      W.dbTudo('whatsapp_destinatarios?select=comunicacao_id,membro_id,status,message_id,enviado_em,tentado_em,respondido_em,erro&status=in.(enviada,entregue,lida,falhou)&order=id'),
+      deFora(),
+      W.dbTudo('whatsapp_comunicacoes?select=*&order=id'),
+      W.dbTudo('whatsapp_mensagens?select=*&order=wa_message_id')
     ]);
-    const [diretas] = await extras();
+    // separa uma vez por pessoa e por telefone, em vez de percorrer tudo a cada conversa
+    const agrupar = (lista, chave) => lista.reduce((m, x) => { const k = chave(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); return m; }, new Map());
+    const comPorId = new Map(coms.map(c => [c.id, c]));
+    linhas.forEach(d => { d.com = comPorId.get(d.comunicacao_id); });
+    const porMembro = agrupar(linhas, d => d.membro_id);
+    const recebidasDe = agrupar(recebidas, r => W.chaveTelefone(r.telefone));
+    const diretasDe = agrupar(diretas, r => W.chaveTelefone(r.telefone));
     // número sem cadastro some da lista quando a pessoa passa a ter cadastro
     const cadastrados = new Set(contatos.filter(c => c.telefone && !c.membro_id.startsWith('num:')).map(c => W.chaveTelefone(c.telefone)));
     const conversas = contatos.filter(c => c.telefone && !(c.membro_id.startsWith('num:') && cadastrados.has(W.chaveTelefone(c.telefone)))).map(c => {
       const m = c.membro_id.startsWith('num:') ? { nome: `Sem cadastro +${c.telefone}` }
         : membros.concat(fora).find(x => String(x.id) === c.membro_id);
       if (!m) return null;
-      const msgs = mensagensDe(c, m.nome, recebidas, enviadas.filter(d => d.membro_id === c.membro_id), diretas, []);
+      const enviadas = porMembro.get(c.membro_id) || [], chave = W.chaveTelefone(c.telefone);
+      const msgs = mensagensDe(c, m.nome, recebidasDe.get(chave) || [], enviadas, diretasDe.get(chave) || [], []);
       if (!msgs.length) return null; // só aparece quem já tem conversa
       const u = msgs[msgs.length - 1];
       // resposta a um disparo (até 48h depois dele); conversa comum e com o assistente não sinaliza
-      const aviso = enviadas.filter(d => d.membro_id === c.membro_id && d.respondido_em && !(d.com && d.com.contexto && d.com.contexto.chat) &&
+      const aviso = enviadas.filter(d => d.respondido_em && !(d.com && d.com.contexto && d.com.contexto.chat) &&
         new Date(d.respondido_em) - new Date(d.enviado_em) < 48 * 3600 * 1000).map(d => d.respondido_em).sort().pop() || null;
       return { aviso, membro_id: c.membro_id, nome: m.nome, ultima: u ? u.texto.slice(0, 90) : '', quando: u ? u.quando : null, minha: u ? u.minha : false, status: (u && u.status) || '', listas: c.grupos || [] };
     }).filter(Boolean).sort((a, b) => new Date(b.quando || 0) - new Date(a.quando || 0) || a.nome.localeCompare(b.nome));
@@ -408,11 +413,14 @@ const ACOES = {
       ? await W.db(`coral_pessoas?select=nome&id=eq.${id}`)
       : await W.db(`membros?select=nome&id=eq.${id}`);
     if (!c || !c.telefone || !m) throw new Error('Contato sem telefone');
-    const [recebidas, enviadas] = await Promise.all([
-      W.dbTudo('whatsapp_recebidas?select=*&order=wa_message_id'),
-      W.dbTudo(`whatsapp_destinatarios?select=*,com:whatsapp_comunicacoes(*)&membro_id=eq.${id}&status=in.(enviada,entregue,lida,falhou)&order=id`)
+    // busca no banco só o que é deste telefone (os 8 últimos dígitos valem com e sem o 9º dígito)
+    const fim = String(c.telefone).replace(/\D/g, '').slice(-8);
+    const [recebidas, enviadas, diretas, reacoes] = await Promise.all([
+      W.dbTudo(`whatsapp_recebidas?select=*&telefone=like.*${fim}&order=wa_message_id`),
+      W.dbTudo(`whatsapp_destinatarios?select=*,com:whatsapp_comunicacoes(*)&membro_id=eq.${id}&status=in.(enviada,entregue,lida,falhou)&order=id`),
+      W.dbTudo(`whatsapp_mensagens?select=*&telefone=like.*${fim}&order=wa_message_id`),
+      W.dbTudo('whatsapp_reacoes?select=*&order=wa_message_id,de')
     ]);
-    const [diretas, reacoes] = await extras();
     return { mensagens: mensagensDe(c, m.nome, recebidas, enviadas, diretas, reacoes).slice(-200), janela: W.janelaAberta(c.ultima_msg_em), optout: !!c.optout };
   },
 

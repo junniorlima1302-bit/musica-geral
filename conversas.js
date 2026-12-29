@@ -840,14 +840,20 @@
 
   document.querySelector('.admin-box').insertAdjacentHTML('beforeend', `<section id="aba-modelos" hidden><div class="cp-card md">
     <div id="md-v-lista">
+      <div class="md-caixa md-bloco">
+        <div class="md-topo"><h4>Gastos com mensagens</h4><input type="month" id="md-mes" aria-label="Mês"></div>
+        <div id="md-custos"></div>
+        <div id="md-sim" hidden><h4>Simular um envio</h4><div class="md-sim-linha"><input type="number" id="md-sim-qtd" min="0" aria-label="Quantidade de pessoas"><span>pessoas com</span><select id="md-sim-mod" aria-label="Modelo"></select><b id="md-sim-valor"></b></div></div>
+      </div>
       <div class="md-barra">
         <input type="search" id="md-busca" placeholder="Pesquisar modelos">
+        <select id="md-fcat"><option value="">Todas as categorias</option><option value="UTILITY">Utilidade</option><option value="MARKETING">Marketing</option><option value="AUTHENTICATION">Autenticação</option></select>
         <select id="md-filtro"><option value="">Todos os status</option><option value="APPROVED">Aprovado</option><option value="PENDING">Em análise</option><option value="REJECTED">Recusado</option></select>
         <button type="button" class="wa-btn sec" id="md-ver">Atualizar</button>
         <button type="button" class="wa-btn" id="md-novo">Criar modelo</button>
       </div>
       <div class="md-colunas"><div class="md-caixa">
-        <div class="md-linha md-titulos"><span>Nome do modelo</span><span>Categoria</span><span>Idioma</span><span>Status</span></div>
+        <div class="md-linha md-titulos"><span>Nome do modelo</span><span>Categoria</span><span>Idioma</span><span>Status</span><span>Enviadas no mês</span><span>Custo estimado</span></div>
         <div id="md-lista"></div>
       </div><aside class="md-lado" id="md-detalhe" hidden></aside></div>
     </div>
@@ -858,8 +864,8 @@
         <div>
           <div class="md-caixa md-bloco"><h4>Nome e idioma</h4>
             <label>Nome do modelo<span class="md-prefixo"><b>mg_</b><input id="md-nome" placeholder="chegada" maxlength="60"></span></label>
-            <div class="md-duas"><label>Categoria<select id="md-cat"><option value="UTILITY">Utilidade</option><option value="MARKETING">Marketing</option></select></label>
-            <label>Idioma<input value="Português (BR)" disabled></label></div>
+            <input type="hidden" id="md-cat" value="UTILITY"><div class="md-cats"><button type="button" data-cat="MARKETING"><b>Marketing</b><small>Promoções, convites e novidades. R$ 0,3217 por envio</small></button><button type="button" data-cat="UTILITY"><b>Utilidade</b><small>Avisos sobre algo já combinado, como escala. R$ 0,035 por envio</small></button></div>
+            <label>Idioma<input value="Português (BR)" disabled></label>
           </div>
           <div class="md-caixa md-bloco"><h4>Conteúdo</h4>
             <label>Cabeçalho <em>opcional</em><input id="md-cabecalho" maxlength="60" placeholder="Escala do fim de semana"></label>
@@ -891,8 +897,9 @@
   /* lista */
   function desenharTabela() {
     const t = $('md-busca').value.trim().toLowerCase(), f = $('md-filtro').value;
-    const l = modelos.filter(m => m.name.includes(t) && (!f || m.status === f));
-    $('md-lista').innerHTML = l.map(m => `<button type="button" class="md-linha" data-m="${esc(m.name)}"><span><b>${esc(m.name)}</b></span><span>${esc(CATEGORIA[m.category] || m.category || '')}</span><span>${m.language === 'pt_BR' ? 'Português (BR)' : esc(m.language || '')}</span><span>${pilula(m.status)}</span></button>`).join('')
+    const c = $('md-fcat').value, l = modelos.filter(m => m.name.includes(t) && (!f || m.status === f) && (!c || m.category === c));
+    const uso = (n) => gastos && gastos.modelos.find(x => x.nome === n);
+    $('md-lista').innerHTML = l.map(m => `<button type="button" class="md-linha" data-m="${esc(m.name)}"><span><b>${esc(m.name)}</b></span><span>${esc(CATEGORIA[m.category] || m.category || '')}</span><span>${m.language === 'pt_BR' ? 'Português (BR)' : esc(m.language || '')}</span><span>${pilula(m.status)}</span><span>${gastos ? (uso(m.name)?.qtd || 0) : '–'}</span><span>${gastos ? reais(uso(m.name)?.valor || 0) : '–'}</span></button>`).join('')
       || `<p class="md-vazio">${modelos.length ? 'Nenhum modelo com esse filtro.' : 'Nenhum modelo ainda.'}</p>`;
   }
   function detalhar(nome) {
@@ -906,9 +913,49 @@
   }
   async function listar() {
     $('md-lista').innerHTML = '<p class="md-vazio">Carregando...</p>';
-    try { modelos = (await window.wzApi('modelos_todos')).modelos; desenharTabela(); }
+    try { modelos = (await window.wzApi('modelos_todos')).modelos; desenharTabela(); calcular(); }
     catch (e) { $('md-lista').innerHTML = `<p class="md-vazio">${esc(e.message)}</p>`; }
   }
+
+  /* gastos */
+  let gastos = null, pedidoGastos = 0;
+  const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 3 });
+  const marcarCat = () => document.querySelectorAll('.md-cats button').forEach(b => b.classList.toggle('ativo', b.dataset.cat === $('md-cat').value));
+  function simular() {
+    const m = modelos.find(x => x.name === $('md-sim-mod').value), qtd = Math.max(0, +$('md-sim-qtd').value || 0);
+    const preco = m ? gastos.precos[m.category] || gastos.precos.UTILITY : 0;
+    $('md-sim-valor').textContent = `= ${reais(qtd * preco)}`;
+  }
+  function desenharGastos() {
+    const g = gastos;
+    const soma = (cat) => g.modelos.filter(x => x.categoria === cat).reduce((s, x) => ({ qtd: s.qtd + x.qtd, valor: s.valor + x.valor }), { qtd: 0, valor: 0 });
+    const u = soma('UTILITY'), mk = soma('MARKETING');
+    const cartao = (rotulo, valor, detalhe) => `<div><small>${rotulo}</small><b>${valor}</b><small>${detalhe}</small></div>`;
+    $('md-custos').innerHTML = '<div class="md-cartoes">' +
+      cartao('Total estimado', reais(g.total), g.meta === null ? 'calculado pelo app' : `Meta informa ${g.meta.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} (moeda da conta)`) +
+      cartao('Utilidade', reais(u.valor), `${u.qtd} envios`) + cartao('Marketing', reais(mk.valor), `${mk.qtd} envios`) +
+      cartao('Conversas (texto livre)', reais(g.valor_servico), `${g.servico} de ${g.gratis} grátis no mês`) +
+      cartao('Conversas abertas agora', g.abertas, `responder a todas: ${g.servico + g.abertas <= g.gratis ? 'grátis' : reais(Math.min(g.abertas, g.servico + g.abertas - g.gratis) * g.precos.SERVICE)}`) + '</div>';
+    const aprovados = modelos.filter(m => m.status === 'APPROVED'), antes = $('md-sim-mod').value;
+    $('md-sim').hidden = !aprovados.length;
+    $('md-sim-mod').innerHTML = aprovados.map(m => `<option value="${esc(m.name)}">${esc(m.name)} (${esc(CATEGORIA[m.category] || m.category)})</option>`).join('');
+    if (antes) $('md-sim-mod').value = antes;
+    if (!$('md-sim-qtd').value) $('md-sim-qtd').value = g.abertas || 1;
+    simular(); desenharTabela();
+  }
+  async function calcular() {
+    const meu = ++pedidoGastos;
+    if (!$('md-mes').value) $('md-mes').value = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' }).slice(0, 7);
+    gastos = null; desenharTabela();
+    $('md-custos').innerHTML = '<p class="md-vazio">Calculando...</p>';
+    try {
+      const g = await window.wzApi('custos', { mes: $('md-mes').value });
+      if (meu === pedidoGastos) { gastos = g; desenharGastos(); }
+    } catch (e) { if (meu === pedidoGastos) $('md-custos').innerHTML = `<p class="md-vazio">${esc(e.message)}</p>`; }
+  }
+  $('md-mes').onchange = calcular;
+  $('md-sim-qtd').oninput = $('md-sim-mod').onchange = simular;
+  marcarCat();
 
   /* editor */
   const numeros = () => [...new Set([...$('md-texto').value.matchAll(/\{\{(\d+)\}\}/g)].map(m => +m[1]))].sort((a, b) => a - b);
@@ -939,11 +986,11 @@
   const ver = (novo) => { $('md-v-lista').hidden = novo; $('md-v-novo').hidden = !novo; if (novo) previa(); };
   function limpar() {
     ['md-nome', 'md-cabecalho', 'md-texto', 'md-rodape'].forEach(id => $(id).value = '');
-    $('md-cat').value = 'UTILITY'; $('md-exemplos').innerHTML = $('md-botoes').innerHTML = '';
+    $('md-cat').value = 'UTILITY'; marcarCat(); $('md-exemplos').innerHTML = $('md-botoes').innerHTML = '';
   }
 
   $('md-ver').onclick = listar;
-  $('md-busca').oninput = $('md-filtro').onchange = desenharTabela;
+  $('md-busca').oninput = $('md-filtro').onchange = $('md-fcat').onchange = desenharTabela;
   $('md-lista').onclick = (e) => { const l = e.target.closest('[data-m]'); if (l) detalhar(l.dataset.m); };
   $('md-novo').onclick = () => ver(true);
   $('md-voltar').onclick = () => ver(false);
@@ -953,7 +1000,8 @@
   editor.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.marca) inserir(b.dataset.marca, b.dataset.marca);
+    if (b.dataset.cat) { $('md-cat').value = b.dataset.cat; marcarCat(); }
+    else if (b.dataset.marca) inserir(b.dataset.marca, b.dataset.marca);
     else if (b.id === 'md-variavel') { const t = $('md-texto'); t.selectionStart = t.selectionEnd; inserir(`{{${Math.max(0, ...numeros()) + 1}}}`, ''); }
     else if (b.dataset.botao) novoBotao(b.dataset.botao);
     else if (b.hasAttribute('data-tirar')) { b.parentNode.remove(); previa(); }
@@ -994,10 +1042,16 @@
     .md-barra{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px} #aba-modelos .md-barra input{flex:1;min-width:180px;width:auto} #aba-modelos .md-barra select{width:auto}
     .md-colunas{display:flex;gap:16px;align-items:flex-start} .md-colunas>div{flex:1;min-width:0}
     .md-caixa{background:#fff;border:1px solid #dadde1;border-radius:8px} .md-bloco{padding:16px;margin-bottom:12px}
-    #aba-modelos .md-linha{display:grid;grid-template-columns:minmax(0,2.2fr) 1fr 1.1fr 100px;gap:10px;align-items:center;width:100%;padding:13px 16px;border:0;border-bottom:1px solid #eceef0;border-radius:0;background:#fff;color:#1c2b33;font:13.5px inherit;text-align:left}
+    #aba-modelos .md-linha{display:grid;grid-template-columns:minmax(0,2fr) .9fr 1fr 90px .8fr .8fr;gap:10px;align-items:center;width:100%;padding:13px 16px;border:0;border-bottom:1px solid #eceef0;border-radius:0;background:#fff;color:#1c2b33;font:13.5px inherit;text-align:left}
     #aba-modelos .md-linha span{overflow-wrap:anywhere}
     #aba-modelos button.md-linha:hover{background:#f5f6f7}
     #aba-modelos .md-titulos{font-weight:700;font-size:12px;color:#606770;background:#f5f6f7;border-radius:8px 8px 0 0}
+    .md-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px} #aba-modelos .md-topo h4{margin:0} #aba-modelos .md-topo input{width:auto}
+    .md-cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+    .md-cartoes>div{border:1px solid #eceef0;border-radius:8px;padding:10px 12px} .md-cartoes b{display:block;font-size:20px;margin:4px 0} .md-cartoes small{display:block;color:#606770;font-size:12px}
+    #md-sim h4{margin:16px 0 8px!important} .md-sim-linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap} #aba-modelos #md-sim-qtd{width:90px} #aba-modelos #md-sim-mod{width:auto;max-width:100%}
+    .md-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+    #aba-modelos .md-cats button{width:100%;padding:12px;border:1px solid #ccd0d5;border-radius:8px;background:#fff;color:#1c2b33;text-align:left} #aba-modelos .md-cats button.ativo{border-color:#00a884;background:#e7f8f2} .md-cats small{display:block;margin-top:4px;font-size:12px;color:#606770}
     .md-vazio{margin:0;padding:24px;text-align:center;color:#667781}
     .md-pilula{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
     .md-pilula.ok{background:#d9f2e3;color:#0b6b3a} .md-pilula.espera{background:#fff1cc;color:#7a5200} .md-pilula.ruim{background:#fde0e0;color:#a31d1d}
@@ -1021,7 +1075,7 @@
     @media(max-width:900px){
       .md-colunas{flex-direction:column;align-items:stretch} .md-lado{flex:none;position:static}
       #aba-modelos .md-titulos{display:none}
-      #aba-modelos .md-linha{grid-template-columns:1fr auto} #aba-modelos .md-linha span:nth-child(2),#aba-modelos .md-linha span:nth-child(3){display:none}
+      #aba-modelos .md-linha{grid-template-columns:1fr auto} #aba-modelos .md-linha span:nth-child(2),#aba-modelos .md-linha span:nth-child(3),#aba-modelos .md-linha span:nth-child(5),#aba-modelos .md-linha span:nth-child(6){display:none}
       .md-duas{grid-template-columns:1fr}
       #aba-modelos input,#aba-modelos select,#aba-modelos textarea{font-size:16px!important}
     }

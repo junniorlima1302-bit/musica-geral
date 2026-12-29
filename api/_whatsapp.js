@@ -25,6 +25,14 @@ async function dbTudo(caminho) {
   }
 }
 
+// Nicó desligado nesta conversa? (botão na tela). Sem a coluna no banco, fica ligado.
+async function nicoDesligado(ids) {
+  try {
+    const r = await db(`whatsapp_contatos?select=membro_id&nico_off=is.true&membro_id=in.(${ids.map(encodeURIComponent).join(',')})&limit=1`);
+    return r.length > 0;
+  } catch (e) { console.error('nicó:', e.message); return false; }
+}
+
 /* ---------- Telefones ---------- */
 function normalizarTelefone(v) {
   let d = String(v || '').replace(/\D/g, '').replace(/^0+/, '');
@@ -284,6 +292,6 @@ function responder(res, status, obj) {
 }
 
 module.exports = {
-  SUPABASE_URL, APP_URL, db, dbTudo, graph, enviarMensagem, texto, preencher, variaveisDe, montarModelo,
+  SUPABASE_URL, APP_URL, nicoDesligado, db, dbTudo, graph, enviarMensagem, texto, preencher, variaveisDe, montarModelo,
   normalizarTelefone, chaveTelefone, mesAtivo, pendentesDoMes, resolverDestinatarios, processar, responder, janelaAberta
 };

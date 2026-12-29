@@ -96,7 +96,7 @@
   $('wz-painel').addEventListener('click', alternar);
   setInterval(alternar, 300); // o envio limpa o campo sem disparar evento
 
-  texto.after(emo);
+  texto.before(emo);
 
   /* ───────── TEMA: claro (padrão) ou escuro ───────── */
   const SOL = 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19';
@@ -179,15 +179,15 @@
   .wv-fora{display:none!important}
 
   /* menu lateral */
-  ${F} #wz-barra{width:76px;background:var(--fundo);border-right:1px solid #d1d7db;gap:4px;padding:10px 0}
-  ${F} #wz-barra button{width:68px;height:56px;flex-direction:column;gap:4px;border-radius:12px;background:transparent;color:#54656f}
+  ${F} #wz-barra{width:56px;background:var(--fundo);border-right:1px solid #d1d7db;gap:4px;padding:10px 0}
+  ${F} #wz-barra button{width:40px;height:40px;flex-direction:column;gap:4px;border-radius:12px;background:transparent;color:#54656f}
   ${F} #wz-barra button:hover{background:#e2e6e9;color:var(--texto)}
-  ${F} #wz-barra button::after{display:none!important}
   ${F} #wz-barra button.ativo{background:#d8fdd2;color:#006653}
-  ${F} #wz-barra button svg{background:none;width:22px;height:22px;padding:0}
+  ${F} #wz-barra button svg{background:none;width:21px;height:21px;padding:0}
+  @media(min-width:801px){.wv-rot{display:none}${F} #wz-barra button:hover::after{left:48px;z-index:20}}
   .wv-rot{font-size:11px;font-weight:600;line-height:1}
-  ${F} #wz-barra .wz-num{top:2px;right:10px;background:#25d366;color:#fff}
-  ${F} .admin-box{left:76px!important;padding:0 28px 32px!important}
+  ${F} #wz-barra .wz-num{top:-2px;right:-4px;background:#25d366;color:#fff}
+  ${F} .admin-box{left:56px!important;padding:0 28px 32px!important}
   ${F} .admin-box.conversando{padding:0!important}
 
   /* lista de conversas */
@@ -279,7 +279,7 @@
   ${F} .wa-contato .wa-btn{border-radius:20px!important}
   ${F} .wa-card,${F} .cp-card{border-radius:12px}
 
-  @media(min-width:801px){${F}.wz-menu .admin-box{left:296px!important}}
+  @media(min-width:801px){${F}.wz-menu .admin-box{left:276px!important}}
   ${F} .wa-chips button{border-radius:18px!important}
   ${F} .wa-chips button.ativo{background:#d8fdd2!important;border-color:#d8fdd2!important;color:#006653!important}
 
@@ -358,6 +358,37 @@
   ${F} #wz #wz-mic svg{width:19px;height:19px}
   ${F} #wv-anexar button{font-size:13.5px}
 
+  /* como no WhatsApp Web: papel de parede contínuo e caixa de digitar em pílula */
+  ${F} #wz .wz-dir{background:#efeae2 url("data:image/svg+xml,${notas}")}
+  ${F} #wz .wz-msgs{background:none;padding:12px 6.500%}
+  ${F} #wz .wz-cab{background:#fff;border-color:#e9edef;min-height:56px}
+  ${F} #wz .wz-b{border-radius:8px;font-size:14.2px;line-height:19px}
+  ${F} #wz .wz-dia{background:rgba(255,255,255,.95);color:#54656f}
+  ${F} #wz .wz-rodape{background:none;padding:4px 12px 10px}
+  ${F} #wz .wz-linha{align-items:flex-end;gap:2px;background:#fff;border-radius:26px;padding:5px 6px;box-shadow:0 1px 3px rgba(11,20,26,.16)}
+  ${F} #wz .wz-linha[hidden]{display:none}
+  ${F} #wz .wz-linha textarea{background:transparent!important;border-radius:0!important;padding:9px 8px!important;height:38px;font-size:15px!important}
+  ${F} #wz #wz-clipe,${F} #wz #wz-emo{flex:0 0 38px;width:38px!important;height:38px;margin:0!important}
+  ${F} #wz #wz-mic,${F} #wz #wz-enviar{flex:0 0 38px;width:38px!important;min-width:38px;height:38px!important}
+  ${F} #wz #wz-mic{background:transparent!important;color:#54656f!important}
+  ${F} #wz #wz-mic:hover{background:#f0f2f5!important}
+  ${F} #wz .wz-aviso:not(:empty){display:table;margin:6px auto 0;padding:5px 12px;border-radius:8px;background:#ffeecd;color:#54656f}
+  .tq{display:inline-block;width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}
+  .tq.lida{color:#53bdeb}
+
+  /* modelo: cabeçalho, corpo, rodapé e botões */
+  .wt{display:block;white-space:pre-wrap}
+  .wt-cab{display:block;font-weight:700;margin-bottom:4px}
+  .wt-corpo{display:block}
+  .wt-rod{display:block;margin-top:6px;font-size:12px;line-height:16px;color:#8696a0}
+  .wt-midia{display:block;margin-bottom:6px;padding:26px;border-radius:6px;background:rgba(11,20,26,.07);text-align:center;color:#54656f}
+  .wt-botoes{display:block;clear:both;margin:8px -9px -6px;white-space:normal}
+  .wt-botoes>span{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px;border-top:1px solid rgba(11,20,26,.1);color:#027eb5;font-size:14px;font-weight:500}
+  .wt-botoes svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  ${F} #wz .wz-b.modelo{width:min(380px,85%)}
+  ${F} #um-previa{margin:12px 0 0 auto;max-width:340px;padding:7px 9px 6px;border-radius:8px;font-size:14px;line-height:19px}
+  ${F} #um-previa::after{content:"";display:block;clear:both}
+
   /* tema escuro da tela de conversas */
   ${D}{color-scheme:dark;background:#161717}
   ${D} .admin-box{background:#161717!important}
@@ -397,17 +428,24 @@
   ${D} .wv-autor{color:#ff9a63} ${D} .wz-cita.deles .wv-autor{color:#21c063}
   ${D} .wv-botoes span{border-color:rgba(255,255,255,.12);color:#21c063}
   ${D} #wz .wz-reac{background:#242626}
-  ${D} #wz .wz-rodape{background:#0d0f0f}
-  ${D} #wz .wz-linha textarea{background:#242626!important;color:#fafafa}
+  ${D} #wz .wz-dir{background:#0d0f0f url("data:image/svg+xml,${rabisco}")}
+  ${D} #wz .wz-msgs{background:none}
+  ${D} #wz .wz-rodape{background:none}
+  ${D} #wz .wz-linha{background:#242626}
+  ${D} #wz .wz-linha textarea{background:transparent!important;color:#fafafa}
+  ${D} #wz #wz-mic{background:transparent!important;color:#c3c6c7!important}
+  ${D} .wt-botoes>span{border-color:rgba(255,255,255,.12);color:#53d68a}
+  ${D} .wt-rod{color:rgba(255,255,255,.55)}
+  ${D} #wz .wz-aviso:not(:empty){background:#2e2a1c}
   ${D} #wz #wz-clipe,${D} #wz #wz-emo{color:#c3c6c7!important}
-  ${D} #wz #wz-mic,${D} #wz #wz-enviar{color:#0b1410!important}
+  ${D} #wz #wz-enviar{color:#0b1410!important}
   ${D} #wz-painel{background:#1c1e1f;border-radius:10px}
   ${D} #wv-anexar{background:#242626} ${D} #wv-anexar button{color:#fafafa} ${D} #wv-anexar button:hover{background:#333536}
   ${D} #wz-citando,${D} #wz-grav{background:#242626;color:#e9edef}
   ${D} .wz-aviso{color:#e9c46a}
   ${D} #wz-um-fundo .wa-modal{background:#1f2122;color:#fafafa}
   ${D} #wz-um-fundo :is(h3,label){color:#fafafa!important}
-  ${D} #wz-um-fundo :is(select,input[data-k]){background:#2a2c2d!important;border-color:#3a3d3e!important;color:#fafafa}
+  ${D} #wz-um-fundo :is(select,input[data-k],#um-busca){background:#2a2c2d!important;border-color:#3a3d3e!important;color:#fafafa}
   ${D} #um-previa{background:#144d37!important;color:#fafafa}
   ${D} #wz-um-fundo .wa-btn.sec{background:#333536;border-color:#333536;color:#fafafa}
 

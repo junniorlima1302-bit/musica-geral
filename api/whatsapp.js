@@ -142,52 +142,53 @@ const ACOES = {
     return { modelos: (j.data || []).filter(m => !/^(hello_world|sample_)/.test(m.name)) }; // esconde os exemplos da Meta
   },
 
-  // Estimativa de gastos do mês, a partir do que o app registrou. Tabela da Meta para o Brasil desde 01/10/2026.
+  // Gastos do mês: somente o que a API da Meta informa, sem cálculo por tabela de preços nem dados do banco.
   async custos({ mes }) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes || '')) throw new Error('Mês inválido');
-    const PRECOS = { MARKETING: 0.3217, UTILITY: 0.035, AUTHENTICATION: 0.035, SERVICE: 0.035 }, GRATIS = 1000;
+    const waba = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+    if (!waba) throw new Error('WHATSAPP_BUSINESS_ACCOUNT_ID não configurado na Vercel');
     const [a, m] = mes.split('-').map(Number);
-    const ini = new Date(`${mes}-01T00:00:00-03:00`);
-    const fim = new Date(`${m === 12 ? a + 1 : a}-${String(m % 12 + 1).padStart(2, '0')}-01T00:00:00-03:00`);
-    const entre = (col) => `${col}=gte.${ini.toISOString()}&${col}=lt.${fim.toISOString()}`;
-    const [envios, diretas, contatos, lista] = await Promise.all([
-      W.dbTudo(`whatsapp_destinatarios?select=com:whatsapp_comunicacoes(modo,modelo,mensagem,anexos,contexto)&status=in.(enviada,entregue,lida)&${entre('enviado_em')}&order=id`),
-      W.dbTudo(`whatsapp_mensagens?select=status&${entre('criado_em')}&order=wa_message_id`),
-      W.dbTudo('whatsapp_contatos?select=membro_id,telefone,ultima_msg_em,optout&order=membro_id'),
-      ACOES.modelos_todos()
-    ]);
-    const porModelo = {};
-    let servico = diretas.filter(d => d.status !== 'falhou').length;
-    for (const { com } of envios) {
-      if (!com) continue;
-      if (com.modo === 'modelo') {
-        const nome = com.modelo && com.modelo.nome;
-        porModelo[nome] = (porModelo[nome] || 0) + 1;
-      } else {
-        // texto livre: o primeiro anexo (imagem/PDF) vai junto com o texto; os demais contam à parte
-        const an = com.anexos || [];
-        const junto = an[0] && ['image', 'document'].includes(an[0].tipo) && String(com.mensagem || '').length <= 1024;
-        servico += com.contexto && com.contexto.so_audio ? 1 : 1 + an.length - (junto ? 1 : 0);
-      }
+    const proximo = `${m === 12 ? a + 1 : a}-${String(m % 12 + 1).padStart(2, '0')}-01`;
+    const ini = Math.floor(new Date(`${mes}-01T00:00:00-03:00`) / 1000);
+    const fim = Math.floor(Math.min(new Date(`${proximo}T00:00:00-03:00`), Date.now()) / 1000);
+    if (fim <= ini) throw new Error('Esse mês ainda não começou');
+
+    const conta = await W.graph(`${waba}?fields=currency,is_enabled_for_insights`);
+    const j = await W.graph(`${waba}?fields=pricing_analytics.start(${ini}).end(${fim}).granularity(DAILY).metric_types(['COST','VOLUME']).dimensions(['PRICING_CATEGORY'])`);
+    const categorias = {};
+    let temCusto = true;
+    for (const p of ((j.pricing_analytics || {}).data || []).flatMap(d => d.data_points || [])) {
+      const c = categorias[p.pricing_category] || (categorias[p.pricing_category] = { volume: 0, custo: 0 });
+      c.volume += Number(p.volume) || 0;
+      if (p.cost === undefined) temCusto = false; else c.custo += Number(p.cost);
     }
-    const modelos = Object.entries(porModelo).map(([nome, qtd]) => {
-      const mod = lista.modelos.find(x => x.name === nome);
-      const categoria = (mod && mod.category) || 'UTILITY'; // modelo apagado: conta como utilidade
-      return { nome, categoria, qtd, valor: qtd * (PRECOS[categoria] || PRECOS.UTILITY) };
-    }).sort((x, y) => y.valor - x.valor);
-    const valorServico = Math.max(0, servico - GRATIS) * PRECOS.SERVICE;
-    // valor informado pela própria Meta; se a conta não liberar essa consulta, fica só a estimativa
-    let meta = null;
-    try {
-      const j = await W.graph(`${process.env.WHATSAPP_BUSINESS_ACCOUNT_ID}?fields=pricing_analytics.start(${Math.floor(ini / 1000)}).end(${Math.floor(Math.min(fim, Date.now()) / 1000)}).granularity(DAILY).metric_types(['COST','VOLUME']).dimensions(['PRICING_CATEGORY'])`);
-      const pontos = j.pricing_analytics && j.pricing_analytics.data.flatMap(d => d.data_points || []);
-      if (pontos) meta = pontos.reduce((s, p) => s + (Number(p.cost) || 0), 0);
-    } catch (e) {}
-    return {
-      precos: PRECOS, gratis: GRATIS, modelos, servico, valor_servico: valorServico,
-      total: modelos.reduce((s, x) => s + x.valor, valorServico), meta,
-      abertas: contatos.filter(c => c.telefone && !c.optout && W.janelaAberta(c.ultima_msg_em)).length
-    };
+
+    // por modelo: só existe se os insights de modelos estiverem ativados na conta
+    let modelos = null, aviso = '';
+    if (!conta.is_enabled_for_insights) aviso = 'Para ver entregas e custo por modelo, ative os insights de modelos no Gerenciador do WhatsApp.';
+    else try {
+      const lista = (await ACOES.modelos_todos()).modelos;
+      const soma = {};
+      for (let i = 0; i < lista.length; i += 10) {
+        const ids = lista.slice(i, i + 10).map(x => x.id);
+        let depois = '';
+        do {
+          const r = await W.graph(`${waba}/template_analytics?start=${mes}-01&end=${proximo}&use_waba_timezone=true&granularity=daily&metric_types=cost,delivered,read&template_ids=[${ids.join(',')}]&limit=500${depois ? '&after=' + encodeURIComponent(depois) : ''}`);
+          for (const p of (r.data || []).flatMap(d => d.data_points || [])) {
+            if (!String(p.start ? new Date(typeof p.start === 'number' ? p.start * 1000 : p.start).toISOString() : mes).startsWith(mes)) continue;
+            const nome = (lista.find(x => String(x.id) === String(p.template_id)) || {}).name;
+            const s = soma[nome] || (soma[nome] = { entregues: 0, custo: null });
+            s.entregues += Number(p.delivered) || 0;
+            const gasto = (p.cost || []).find(c => c.type === 'amount_spent');
+            if (gasto && gasto.value !== undefined) s.custo = (s.custo || 0) + Number(gasto.value);
+          }
+          depois = r.paging && r.paging.next ? r.paging.cursors.after : '';
+        } while (depois);
+      }
+      modelos = soma;
+    } catch (e) { aviso = 'A Meta não entregou os dados por modelo: ' + e.message; }
+
+    return { moeda: conta.currency || 'BRL', categorias, temCusto, modelos, aviso };
   },
 
   async criar_modelo({ nome, categoria, texto, exemplos, cabecalho, rodape, botoes }) {

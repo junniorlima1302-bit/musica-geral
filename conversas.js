@@ -894,7 +894,10 @@
             <label>Idioma<input value="Português (BR)" disabled></label>
           </div>
           <div class="md-caixa md-bloco"><h4>Conteúdo</h4>
-            <label>Cabeçalho <em>opcional</em><input id="md-cabecalho" maxlength="60" placeholder="Escala do fim de semana"></label>
+            <div class="md-duas"><label>Tipo de variável<select id="md-tipo-var"><option value="numero">Número</option><option value="nome">Nome</option></select></label>
+            <label>Amostra de mídia <em>opcional</em><select id="md-midia-tipo"><option value="">Nenhum</option><option value="IMAGE">Imagem</option><option value="DOCUMENT">Documento (PDF)</option></select></label></div>
+            <label id="md-amostra-l" hidden>Arquivo de amostra<input type="file" id="md-amostra"></label>
+            <label id="md-cabecalho-l">Cabeçalho <em>opcional</em><input id="md-cabecalho" maxlength="60" placeholder="Escala do fim de semana"></label>
             <label>Corpo<textarea id="md-texto" rows="6" maxlength="1024" placeholder="Oi, {{1}}! Tá chegando? Sua escala no {{2}} é às {{3}}. Me avisa por aqui quando chegar."></textarea></label>
             <div class="md-ferramentas"><button type="button" data-marca="*"><b>N</b></button><button type="button" data-marca="_"><i>I</i></button><button type="button" data-marca="~"><s>T</s></button><button type="button" id="md-variavel">+ Adicionar variável</button><small id="md-conta">0/1024</small></div>
             <div id="md-exemplos"></div>
@@ -902,7 +905,7 @@
           </div>
           <div class="md-caixa md-bloco"><h4>Botões <em>opcional</em></h4>
             <div id="md-botoes"></div>
-            <div class="md-ferramentas"><button type="button" data-botao="QUICK_REPLY">+ Resposta rápida</button><button type="button" data-botao="URL">+ Acessar site</button></div>
+            <div class="md-ferramentas"><button type="button" data-botao="QUICK_REPLY">+ Resposta rápida</button><button type="button" data-botao="URL">+ Acessar site</button><button type="button" data-botao="PHONE_NUMBER">+ Ligar</button></div>
           </div>
           <div class="md-acoes"><button type="button" class="wa-btn sec" id="md-cancelar">Cancelar</button><button type="button" class="wa-btn" id="md-criar">Enviar para análise</button></div>
         </div>
@@ -917,7 +920,7 @@
       ${midia ? `<div class="md-midia">${midia === 'IMAGE' ? '🖼️ Imagem' : midia === 'VIDEO' ? '🎬 Vídeo' : '📄 Documento'}</div>` : ''}
       ${cabecalho ? `<strong>${esc(cabecalho)}</strong>` : ''}<p>${marcacao(corpo || 'A mensagem aparece aqui.')}</p>
       ${rodape ? `<small>${esc(rodape)}</small>` : ''}</div>
-      ${(botoes || []).map(b => `<div class="md-botao">${b.tipo === 'URL' ? '↗' : '↩'} ${esc(b.texto || 'Botão')}</div>`).join('')}</div>`;
+      ${(botoes || []).map(b => `<div class="md-botao">${b.tipo === 'URL' ? '↗' : b.tipo === 'PHONE_NUMBER' ? '📞' : '↩'} ${esc(b.texto || 'Botão')}</div>`).join('')}</div>`;
   }
 
   /* lista */
@@ -974,18 +977,23 @@
   marcarCat();
 
   /* editor */
-  const numeros = () => [...new Set([...$('md-texto').value.matchAll(/\{\{(\d+)\}\}/g)].map(m => +m[1]))].sort((a, b) => a - b);
+  const porNome = () => $('md-tipo-var').value === 'nome';
+  const numeros = () => {
+    const v = [...new Set([...$('md-texto').value.matchAll(/\{\{([a-z0-9_]+)\}\}/g)].map(m => m[1]))];
+    return porNome() ? v : v.map(Number).sort((a, b) => a - b);
+  };
   const exemplos = () => [...$('md-exemplos').querySelectorAll('input')].map(i => i.value.trim());
   const botoes = () => [...$('md-botoes').children].map(d => ({ tipo: d.dataset.tipo, texto: d.querySelector('.md-b-texto').value.trim(), url: d.querySelector('.md-b-url')?.value.trim() }));
+  const midiaNova = () => $('md-midia-tipo').value;
   function previa() {
     const ex = exemplos(), ns = numeros();
-    $('md-previa').innerHTML = balao({ cabecalho: $('md-cabecalho').value, corpo: $('md-texto').value.replace(/\{\{(\d+)\}\}/g, (x, n) => ex[ns.indexOf(+n)] || x), rodape: $('md-rodape').value, botoes: botoes() });
+    $('md-previa').innerHTML = balao({ midia: midiaNova(), cabecalho: midiaNova() ? '' : $('md-cabecalho').value, corpo: $('md-texto').value.replace(/\{\{([a-z0-9_]+)\}\}/g, (x, n) => ex[ns.indexOf(porNome() ? n : +n)] || x), rodape: $('md-rodape').value, botoes: botoes() });
     $('md-conta').textContent = `${$('md-texto').value.length}/1024`;
   }
   function campos() {
     const antes = Object.fromEntries([...$('md-exemplos').querySelectorAll('input')].map(i => [i.dataset.n, i.value]));
     $('md-exemplos').innerHTML = (numeros().length ? '<p class="md-dica">Exemplos das variáveis (a Meta usa na análise)</p>' : '') +
-      numeros().map(n => `<label class="md-exemplo"><b>{{${n}}}</b><input data-n="${n}" value="${esc(antes[n] || '')}" placeholder="${n === 1 ? 'Maria' : 'Exemplo'}"></label>`).join('');
+      numeros().map(n => `<label class="md-exemplo"><b>{{${n}}}</b><input data-n="${n}" value="${esc(antes[n] || '')}" placeholder="${n === 1 || n === 'nome' ? 'Maria' : 'Exemplo'}"></label>`).join('');
     previa();
   }
   function inserir(antes, depois) {
@@ -994,15 +1002,22 @@
   }
   function novoBotao(tipo) {
     const b = botoes();
-    if (tipo === 'URL' && b.some(x => x.tipo === 'URL')) return alert('Use só um botão de site.');
+    if (tipo !== 'QUICK_REPLY' && b.some(x => x.tipo === tipo)) return alert('Use só um botão desse tipo.');
     if (b.length >= 4) return alert('Use no máximo 4 botões.');
-    $('md-botoes').insertAdjacentHTML('beforeend', `<div class="md-item" data-tipo="${tipo}"><input class="md-b-texto" maxlength="25" placeholder="${tipo === 'URL' ? 'Abrir o app' : 'Cheguei'}">${tipo === 'URL' ? '<input class="md-b-url" type="url" placeholder="https://musica-geral.vercel.app">' : ''}<button type="button" data-tirar aria-label="Remover botão">✕</button></div>`);
+    $('md-botoes').insertAdjacentHTML('beforeend', `<div class="md-item" data-tipo="${tipo}"><input class="md-b-texto" maxlength="25" placeholder="${tipo === 'URL' ? 'Abrir o app' : tipo === 'PHONE_NUMBER' ? 'Ligar' : 'Cheguei'}">${tipo === 'PHONE_NUMBER' ? '<input class="md-b-url" type="tel" placeholder="85 99999-9999">' : ''}${tipo === 'URL' ? '<input class="md-b-url" type="url" placeholder="https://musica-geral.vercel.app">' : ''}<button type="button" data-tirar aria-label="Remover botão">✕</button></div>`);
     previa();
   }
+  function trocarMidia() {
+    const m = midiaNova();
+    $('md-amostra').value = ''; $('md-amostra').accept = m === 'IMAGE' ? 'image/jpeg,image/png' : 'application/pdf';
+    $('md-amostra-l').hidden = !m; $('md-cabecalho-l').hidden = !!m;
+  }
+  $('md-midia-tipo').onchange = () => { trocarMidia(); previa(); };
+  $('md-tipo-var').onchange = () => campos();
   const ver = (novo) => { $('md-v-lista').hidden = novo; $('md-v-novo').hidden = !novo; if (novo) previa(); };
   function limpar() {
     ['md-nome', 'md-cabecalho', 'md-texto', 'md-rodape'].forEach(id => $(id).value = '');
-    $('md-cat').value = 'UTILITY'; marcarCat(); $('md-exemplos').innerHTML = $('md-botoes').innerHTML = '';
+    $('md-cat').value = 'UTILITY'; marcarCat(); $('md-tipo-var').value = 'numero'; $('md-midia-tipo').value = ''; trocarMidia(); $('md-exemplos').innerHTML = $('md-botoes').innerHTML = '';
   }
 
   $('md-ver').onclick = listar;
@@ -1018,7 +1033,8 @@
     if (!b) return;
     if (b.dataset.cat) { $('md-cat').value = b.dataset.cat; marcarCat(); }
     else if (b.dataset.marca) inserir(b.dataset.marca, b.dataset.marca);
-    else if (b.id === 'md-variavel') { const t = $('md-texto'); t.selectionStart = t.selectionEnd; inserir(`{{${Math.max(0, ...numeros()) + 1}}}`, ''); }
+    else if (b.id === 'md-variavel') { const t = $('md-texto'); t.selectionStart = t.selectionEnd; const livre = ['nome', 'data', 'horario', 'evento', 'local'].find(n => !numeros().includes(n)) || 'outro_campo';
+      inserir(`{{${porNome() ? livre : Math.max(0, ...numeros()) + 1}}}`, ''); }
     else if (b.dataset.botao) novoBotao(b.dataset.botao);
     else if (b.hasAttribute('data-tirar')) { b.parentNode.remove(); previa(); }
   });
@@ -1026,18 +1042,25 @@
   $('md-criar').onclick = async () => {
     const curto = $('md-nome').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/^mg_/, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
     const texto = $('md-texto').value.trim(), ns = numeros(), ex = exemplos(), bts = botoes();
-    const cabecalho = $('md-cabecalho').value.trim(), rodape = $('md-rodape').value.trim();
+    const formato = midiaNova(), arquivo = $('md-amostra').files[0];
+    const cabecalho = formato ? '' : $('md-cabecalho').value.trim(), rodape = $('md-rodape').value.trim();
     if (!curto || !texto) return alert('Preencha o nome e o corpo da mensagem.');
-    if (ns.some((n, i) => n !== i + 1)) return alert('Numere os campos em ordem: {{1}}, {{2}}, {{3}}...');
-    if (/^\{\{\d+\}\}|\{\{\d+\}\}\W*$/.test(texto)) return alert('A Meta não aceita campo no começo nem no fim da mensagem.');
+    const achados = [...texto.matchAll(/\{\{(.*?)\}\}/g)].map(m => m[1]);
+    if (porNome() && achados.some(v => !/^[a-z][a-z0-9_]*$/.test(v))) return alert('No tipo Nome, use letras minúsculas e _, como {{nome}} ou {{data}}.');
+    if (!porNome() && achados.some(v => !/^\d+$/.test(v))) return alert('No tipo Número, use {{1}}, {{2}}... Para usar nomes, troque o tipo de variável.');
+    if (formato && !arquivo) return alert('Escolha o arquivo de amostra.');
+    if (!porNome() && ns.some((n, i) => n !== i + 1)) return alert('Numere os campos em ordem: {{1}}, {{2}}, {{3}}...');
+    if (/^\{\{\w+\}\}|\{\{\w+\}\}\W*$/.test(texto)) return alert('A Meta não aceita campo no começo nem no fim da mensagem.');
     if (/\{\{/.test(cabecalho + rodape)) return alert('Use variáveis só no corpo da mensagem.');
     if (ex.some(x => !x)) return alert('Preencha um exemplo para cada campo.');
+    if (bts.some(b => b.tipo === 'PHONE_NUMBER' && String(b.url).replace(/\D/g, '').length < 10)) return alert('No botão Ligar, informe o telefone com DDD.');
     if (bts.some(b => !b.texto || (b.tipo === 'URL' && !/^https:\/\/\S+$/.test(b.url)))) return alert('Preencha o texto de cada botão. O endereço do site começa com https://');
     // a Meta pede as respostas rápidas juntas, antes do botão de site
     bts.sort((a, b) => (a.tipo === 'URL') - (b.tipo === 'URL'));
     const b = $('md-criar'); b.disabled = true;
     try {
-      await window.wzApi('criar_modelo', { nome: 'mg_' + curto, categoria: $('md-cat').value, texto, exemplos: ex, cabecalho, rodape, botoes: bts });
+      const amostra = formato ? (await window.wzSubir(arquivo)).url : null;
+      await window.wzApi('criar_modelo', { formato, amostra, variaveis: porNome() ? ns : null, nome: 'mg_' + curto, categoria: $('md-cat').value, texto, exemplos: ex, cabecalho, rodape, botoes: bts });
       alert('Modelo mg_' + curto + ' enviado para análise.');
       limpar(); ver(false); listar();
     } catch (e) { alert(e.message); }

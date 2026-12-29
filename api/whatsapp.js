@@ -53,6 +53,21 @@ function corpoEnviado(com, nome) {
   }).filter(Boolean).join('\n\n');
 }
 
+// o mesmo modelo separado em partes, para a tela desenhar como o WhatsApp
+function partesDoModelo(com, nome) {
+  if (!com || com.modo === 'texto' || !com.modelo || !(com.modelo.componentes || []).length) return null;
+  const vars = W.variaveisDe(com, nome), p = com.modelo.parametros || {};
+  const cheio = (t) => String(t || '').replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi, (x, k) => p[k] ? W.preencher(p[k], vars) : W.preencher(x, vars));
+  const c = (tipo) => com.modelo.componentes.find(x => x.type === tipo) || {};
+  const h = c('HEADER');
+  return {
+    cabecalho: h.format === 'TEXT' || (!h.format && h.text) ? cheio(h.text) : '',
+    corpo: cheio(c('BODY').text),
+    rodape: String(c('FOOTER').text || ''),
+    botoes: (c('BUTTONS').buttons || []).map(b => ({ tipo: b.type, texto: b.text }))
+  };
+}
+
 const extras = () => Promise.all([
   W.dbTudo('whatsapp_mensagens?select=*&order=wa_message_id'),
   W.dbTudo('whatsapp_reacoes?select=*&order=wa_message_id,de')
@@ -74,7 +89,7 @@ function mensagensDe(contato, nome, recebidas, enviadas, diretas, reacoes) {
   const soltas = diretas.filter(r => W.chaveTelefone(r.telefone) === chave)
     .map(r => ({ id: r.wa_message_id, responde_a: r.responde_a, minha: true, texto: r.texto, quando: r.criado_em, status: r.status }));
   const minhas = enviadas.map(d => ({
-    id: d.message_id, minha: true, texto: corpoEnviado(d.com, nome), quando: d.enviado_em || d.tentado_em,
+    id: d.message_id, minha: true, texto: corpoEnviado(d.com, nome), modelo: partesDoModelo(d.com, nome), quando: d.enviado_em || d.tentado_em,
     status: d.status, erro: d.erro || null, anexos: (d.com && d.com.anexos) || []
   }));
   const todas = dele.concat(minhas, soltas);
@@ -216,7 +231,7 @@ const ACOES = {
     return { envios: lista.map(c => {
       const d = dest.filter(x => x.comunicacao_id === c.id);
       return {
-        id: c.id, quando: c.enviada_em || c.agendada_para, status: c.status, texto: corpoEnviado(c, '{{nome}}'), anexos: c.anexos || [],
+        id: c.id, quando: c.enviada_em || c.agendada_para, status: c.status, texto: corpoEnviado(c, '{{nome}}'), modelo: partesDoModelo(c, '{{nome}}'), anexos: c.anexos || [],
         total: d.length, enviadas: d.filter(x => ['enviada', 'entregue', 'lida'].includes(x.status)).length
       };
     }) };
@@ -312,7 +327,7 @@ const ACOES = {
       // resposta a um disparo (até 48h depois dele); conversa comum e com o assistente não sinaliza
       const aviso = enviadas.filter(d => d.membro_id === c.membro_id && d.respondido_em && !(d.com && d.com.contexto && d.com.contexto.chat) &&
         new Date(d.respondido_em) - new Date(d.enviado_em) < 48 * 3600 * 1000).map(d => d.respondido_em).sort().pop() || null;
-      return { aviso, membro_id: c.membro_id, nome: m.nome, ultima: u ? u.texto.slice(0, 90) : '', quando: u ? u.quando : null, minha: u ? u.minha : false, listas: c.grupos || [] };
+      return { aviso, membro_id: c.membro_id, nome: m.nome, ultima: u ? u.texto.slice(0, 90) : '', quando: u ? u.quando : null, minha: u ? u.minha : false, status: (u && u.status) || '', listas: c.grupos || [] };
     }).filter(Boolean).sort((a, b) => new Date(b.quando || 0) - new Date(a.quando || 0) || a.nome.localeCompare(b.nome));
     const porId = new Map(contatos.map(c => [c.membro_id, c]));
     return {

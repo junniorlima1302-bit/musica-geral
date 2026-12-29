@@ -100,6 +100,23 @@ function mensagensDe(contato, nome, recebidas, enviadas, diretas, reacoes) {
 // quem é de fora do coral não está em "membros" (sem a tabela ainda, segue vazio)
 const deFora = () => W.dbTudo('coral_pessoas?select=id,nome&id=like.ext:*&order=id').catch(() => []);
 
+// a Meta não aceita link na amostra: o arquivo é enviado a ela, que devolve um código
+async function amostraNaMeta(url) {
+  if (!String(url).startsWith(`${W.SUPABASE_URL}/storage/v1/object/public/whatsapp/`)) throw new Error('Arquivo de amostra inválido');
+  const arquivo = await fetch(url);
+  if (!arquivo.ok) throw new Error('Não consegui ler o arquivo de amostra');
+  const dados = Buffer.from(await arquivo.arrayBuffer());
+  const tipo = url.endsWith('.pdf') ? 'application/pdf' : url.endsWith('.png') ? 'image/png' : 'image/jpeg';
+  const app = await W.graph('app');
+  const envio = await W.graph(`${app.id}/uploads?file_length=${dados.length}&file_type=${encodeURIComponent(tipo)}`, {});
+  const r = await fetch(`https://graph.facebook.com/${process.env.WHATSAPP_API_VERSION || 'v27.0'}/${envio.id}`, {
+    method: 'POST', headers: { Authorization: `OAuth ${process.env.WHATSAPP_ACCESS_TOKEN}`, file_offset: '0' }, body: dados
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.h) throw new Error('A Meta não aceitou o arquivo de amostra: ' + ((j.error && j.error.message) || r.status));
+  return j.h;
+}
+
 const ACOES = {
   ...require('./_coral'),
   async estado() {
@@ -191,23 +208,29 @@ const ACOES = {
     return { moeda: conta.currency || 'BRL', categorias, temCusto, modelos, aviso };
   },
 
-  async criar_modelo({ nome, categoria, texto, exemplos, cabecalho, rodape, botoes }) {
+  async criar_modelo({ nome, categoria, texto, exemplos, cabecalho, rodape, botoes, variaveis, amostra, formato }) {
     const waba = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
     if (!waba) throw new Error('WHATSAPP_BUSINESS_ACCOUNT_ID não configurado na Vercel');
     if (!/^mg_[a-z0-9_]{1,500}$/.test(nome || '')) throw new Error('Nome inválido');
     const curto = (t, n) => String(t || '').trim().slice(0, n);
     const corpo = { type: 'BODY', text: String(texto || '').trim() };
     if (!corpo.text) throw new Error('Escreva a mensagem');
-    if ((exemplos || []).length) corpo.example = { body_text: [exemplos.map(String)] };
+    const porNome = Array.isArray(variaveis) && variaveis.length > 0; // {{nome}} em vez de {{1}}
+    if ((exemplos || []).length) corpo.example = porNome
+      ? { body_text_named_params: variaveis.map((n, i) => ({ param_name: String(n), example: String(exemplos[i]) })) }
+      : { body_text: [exemplos.map(String)] };
     const components = [];
-    if (curto(cabecalho, 60)) components.push({ type: 'HEADER', format: 'TEXT', text: curto(cabecalho, 60) });
+    if (formato === 'IMAGE' || formato === 'DOCUMENT') components.push({ type: 'HEADER', format: formato, example: { header_handle: [await amostraNaMeta(amostra)] } });
+    else if (curto(cabecalho, 60)) components.push({ type: 'HEADER', format: 'TEXT', text: curto(cabecalho, 60) });
     components.push(corpo);
     if (curto(rodape, 60)) components.push({ type: 'FOOTER', text: curto(rodape, 60) });
     const buttons = (botoes || []).slice(0, 4).map(b => b.tipo === 'URL'
       ? { type: 'URL', text: curto(b.texto, 25), url: String(b.url || '').trim() }
+      : b.tipo === 'PHONE_NUMBER' ? { type: 'PHONE_NUMBER', text: curto(b.texto, 25), phone_number: '+' + W.normalizarTelefone(b.url) }
       : { type: 'QUICK_REPLY', text: curto(b.texto, 25) });
     if (buttons.length) components.push({ type: 'BUTTONS', buttons });
-    await W.graph(`${waba}/message_templates`, { name: nome, language: 'pt_BR', category: categoria === 'MARKETING' ? 'MARKETING' : 'UTILITY', components });
+    await W.graph(`${waba}/message_templates`, { name: nome, language: 'pt_BR', category: categoria === 'MARKETING' ? 'MARKETING' : 'UTILITY', components,
+      ...(porNome ? { parameter_format: 'NAMED' } : {}) });
     return { ok: true };
   },
 

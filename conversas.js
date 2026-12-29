@@ -843,7 +843,6 @@
       <div class="md-caixa md-bloco">
         <div class="md-topo"><h4>Gastos com mensagens</h4><input type="month" id="md-mes" aria-label="Mês"></div>
         <div id="md-custos"></div>
-        <div id="md-sim" hidden><h4>Simular um envio</h4><div class="md-sim-linha"><input type="number" id="md-sim-qtd" min="0" aria-label="Quantidade de pessoas"><span>pessoas com</span><select id="md-sim-mod" aria-label="Modelo"></select><b id="md-sim-valor"></b></div></div>
       </div>
       <div class="md-barra">
         <input type="search" id="md-busca" placeholder="Pesquisar modelos">
@@ -853,7 +852,7 @@
         <button type="button" class="wa-btn" id="md-novo">Criar modelo</button>
       </div>
       <div class="md-colunas"><div class="md-caixa">
-        <div class="md-linha md-titulos"><span>Nome do modelo</span><span>Categoria</span><span>Idioma</span><span>Status</span><span>Enviadas no mês</span><span>Custo estimado</span></div>
+        <div class="md-linha md-titulos"><span>Nome do modelo</span><span>Categoria</span><span>Idioma</span><span>Status</span><span>Entregues no mês</span><span>Custo (Meta)</span></div>
         <div id="md-lista"></div>
       </div><aside class="md-lado" id="md-detalhe" hidden></aside></div>
     </div>
@@ -864,7 +863,7 @@
         <div>
           <div class="md-caixa md-bloco"><h4>Nome e idioma</h4>
             <label>Nome do modelo<span class="md-prefixo"><b>mg_</b><input id="md-nome" placeholder="chegada" maxlength="60"></span></label>
-            <input type="hidden" id="md-cat" value="UTILITY"><div class="md-cats"><button type="button" data-cat="MARKETING"><b>Marketing</b><small>Promoções, convites e novidades. R$ 0,3217 por envio</small></button><button type="button" data-cat="UTILITY"><b>Utilidade</b><small>Avisos sobre algo já combinado, como escala. R$ 0,035 por envio</small></button></div>
+            <input type="hidden" id="md-cat" value="UTILITY"><div class="md-cats"><button type="button" data-cat="MARKETING"><b>Marketing</b><small>Promoções, convites e novidades</small></button><button type="button" data-cat="UTILITY"><b>Utilidade</b><small>Avisos sobre algo já combinado, como escala</small></button></div>
             <label>Idioma<input value="Português (BR)" disabled></label>
           </div>
           <div class="md-caixa md-bloco"><h4>Conteúdo</h4>
@@ -898,8 +897,9 @@
   function desenharTabela() {
     const t = $('md-busca').value.trim().toLowerCase(), f = $('md-filtro').value;
     const c = $('md-fcat').value, l = modelos.filter(m => m.name.includes(t) && (!f || m.status === f) && (!c || m.category === c));
-    const uso = (n) => gastos && gastos.modelos.find(x => x.nome === n);
-    $('md-lista').innerHTML = l.map(m => `<button type="button" class="md-linha" data-m="${esc(m.name)}"><span><b>${esc(m.name)}</b></span><span>${esc(CATEGORIA[m.category] || m.category || '')}</span><span>${m.language === 'pt_BR' ? 'Português (BR)' : esc(m.language || '')}</span><span>${pilula(m.status)}</span><span>${gastos ? (uso(m.name)?.qtd || 0) : '–'}</span><span>${gastos ? reais(uso(m.name)?.valor || 0) : '–'}</span></button>`).join('')
+    const dados = gastos && gastos.modelos, entregues = (n) => dados ? (dados[n]?.entregues || 0) : '–';
+    const custo = (n) => dados && dados[n] && dados[n].custo !== null ? dinheiro(dados[n].custo) : '–';
+    $('md-lista').innerHTML = l.map(m => `<button type="button" class="md-linha" data-m="${esc(m.name)}"><span><b>${esc(m.name)}</b></span><span>${esc(CATEGORIA[m.category] || m.category || '')}</span><span>${m.language === 'pt_BR' ? 'Português (BR)' : esc(m.language || '')}</span><span>${pilula(m.status)}</span><span>${entregues(m.name)}</span><span>${custo(m.name)}</span></button>`).join('')
       || `<p class="md-vazio">${modelos.length ? 'Nenhum modelo com esse filtro.' : 'Nenhum modelo ainda.'}</p>`;
   }
   function detalhar(nome) {
@@ -919,29 +919,19 @@
 
   /* gastos */
   let gastos = null, pedidoGastos = 0;
-  const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 3 });
+  const dinheiro = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: gastos.moeda, maximumFractionDigits: 4 });
   const marcarCat = () => document.querySelectorAll('.md-cats button').forEach(b => b.classList.toggle('ativo', b.dataset.cat === $('md-cat').value));
-  function simular() {
-    const m = modelos.find(x => x.name === $('md-sim-mod').value), qtd = Math.max(0, +$('md-sim-qtd').value || 0);
-    const preco = m ? gastos.precos[m.category] || gastos.precos.UTILITY : 0;
-    $('md-sim-valor').textContent = `= ${reais(qtd * preco)}`;
-  }
   function desenharGastos() {
-    const g = gastos;
-    const soma = (cat) => g.modelos.filter(x => x.categoria === cat).reduce((s, x) => ({ qtd: s.qtd + x.qtd, valor: s.valor + x.valor }), { qtd: 0, valor: 0 });
-    const u = soma('UTILITY'), mk = soma('MARKETING');
-    const cartao = (rotulo, valor, detalhe) => `<div><small>${rotulo}</small><b>${valor}</b><small>${detalhe}</small></div>`;
+    const g = gastos, nomes = { UTILITY: 'Utilidade', MARKETING: 'Marketing', SERVICE: 'Serviço', AUTHENTICATION: 'Autenticação' };
+    const cats = [...new Set(['UTILITY', 'MARKETING', 'SERVICE', ...Object.keys(g.categorias)])];
+    const de = (c) => g.categorias[c] || { volume: 0, custo: 0 };
+    const valor = (v) => g.temCusto ? dinheiro(v) : 'não informado';
+    const cartao = (rotulo, v, volume) => `<div><small>${esc(rotulo)}</small><b>${v}</b><small>${volume} entregues</small></div>`;
     $('md-custos').innerHTML = '<div class="md-cartoes">' +
-      cartao('Total estimado', reais(g.total), g.meta === null ? 'calculado pelo app' : `Meta informa ${g.meta.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} (moeda da conta)`) +
-      cartao('Utilidade', reais(u.valor), `${u.qtd} envios`) + cartao('Marketing', reais(mk.valor), `${mk.qtd} envios`) +
-      cartao('Conversas (texto livre)', reais(g.valor_servico), `${g.servico} de ${g.gratis} grátis no mês`) +
-      cartao('Conversas abertas agora', g.abertas, `responder a todas: ${g.servico + g.abertas <= g.gratis ? 'grátis' : reais(Math.min(g.abertas, g.servico + g.abertas - g.gratis) * g.precos.SERVICE)}`) + '</div>';
-    const aprovados = modelos.filter(m => m.status === 'APPROVED'), antes = $('md-sim-mod').value;
-    $('md-sim').hidden = !aprovados.length;
-    $('md-sim-mod').innerHTML = aprovados.map(m => `<option value="${esc(m.name)}">${esc(m.name)} (${esc(CATEGORIA[m.category] || m.category)})</option>`).join('');
-    if (antes) $('md-sim-mod').value = antes;
-    if (!$('md-sim-qtd').value) $('md-sim-qtd').value = g.abertas || 1;
-    simular(); desenharTabela();
+      cartao('Total', valor(cats.reduce((s, c) => s + de(c).custo, 0)), cats.reduce((s, c) => s + de(c).volume, 0)) +
+      cats.map(c => cartao(nomes[c] || c, valor(de(c).custo), de(c).volume)).join('') +
+      `</div><p class="md-dica">Dados da API da Meta, que informa valores aproximados. A cobrança oficial é a da fatura.${g.aviso ? '<br>' + esc(g.aviso) : ''}</p>`;
+    desenharTabela();
   }
   async function calcular() {
     const meu = ++pedidoGastos;
@@ -954,7 +944,6 @@
     } catch (e) { if (meu === pedidoGastos) $('md-custos').innerHTML = `<p class="md-vazio">${esc(e.message)}</p>`; }
   }
   $('md-mes').onchange = calcular;
-  $('md-sim-qtd').oninput = $('md-sim-mod').onchange = simular;
   marcarCat();
 
   /* editor */
@@ -1049,7 +1038,6 @@
     .md-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px} #aba-modelos .md-topo h4{margin:0} #aba-modelos .md-topo input{width:auto}
     .md-cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
     .md-cartoes>div{border:1px solid #eceef0;border-radius:8px;padding:10px 12px} .md-cartoes b{display:block;font-size:20px;margin:4px 0} .md-cartoes small{display:block;color:#606770;font-size:12px}
-    #md-sim h4{margin:16px 0 8px!important} .md-sim-linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap} #aba-modelos #md-sim-qtd{width:90px} #aba-modelos #md-sim-mod{width:auto;max-width:100%}
     .md-cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
     #aba-modelos .md-cats button{width:100%;padding:12px;border:1px solid #ccd0d5;border-radius:8px;background:#fff;color:#1c2b33;text-align:left} #aba-modelos .md-cats button.ativo{border-color:#00a884;background:#e7f8f2} .md-cats small{display:block;margin-top:4px;font-size:12px;color:#606770}
     .md-vazio{margin:0;padding:24px;text-align:center;color:#667781}

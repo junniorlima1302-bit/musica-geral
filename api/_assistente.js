@@ -176,8 +176,18 @@ const VER_DATAS = /^(quero )?ver (as |minhas )?datas$/;
 // imprevisto, troca, falta: assunto da coordenação
 const RECADO = /\b(imprevisto|trocar|troca|substitu\w*|faltar|falto)\b|\bnao (vou )?(poder|consigo)\b/;
 
+// "já respondi", "enviei pelo app"... (mas não "ainda não enviei")
+const JA_RESPONDI = /^(?!.*\b(nao|nem)\b).*(\bja (respondi|enviei|mandei|preenchi|marquei|fiz|coloquei|informei)\b|\b(respondi|enviei|mandei|preenchi|marquei|fiz|coloquei|informei)\b.*\b(app|aplicativo|site|link)\b)/;
+
+// a pessoa gravou pelo app depois que a conversa começou?
+async function respondeuPorFora(mb, sessao) {
+  const antes = new Set((sessao.antes || []).map(String));
+  return (await respostasDe(mb.nome, sessao.mes)).some(r => !antes.has(String(r.id)));
+}
+
 function porPalavras(t) {
   if (t.length > 90) return null;
+  if (JA_RESPONDI.test(t)) return { intencao: 'MINHA_DISPONIBILIDADE' };
   if (VER_DATAS.test(t)) return { intencao: 'DISPONIBILIDADE' };
   if (/^(oi|ola|menu|ajuda|opcoes|bom dia|boa tarde|boa noite)$/.test(t)) return { intencao: 'AJUDA' };
   if (/^(disponibilidade|disponibilidades|enviar disponibilidade|enviar datas|informar datas|informar disponibilidade|mandar disponibilidade|responder|responder por aqui|responder pelo whatsapp|minhas datas quero enviar)$/.test(t)) return { intencao: 'DISPONIBILIDADE' };
@@ -252,7 +262,7 @@ async function agenda(ctx, periodo, busca) {
 async function minhaDisponibilidade(ctx, mb) {
   const { mes, aberto } = await periodoAberto();
   const r = mes ? await respostasDe(mb.nome, mes) : [];
-  if (!r.length) return botoes(ctx, `Você ainda não enviou a disponibilidade de ${mes ? nomeMes(mes) : 'este mês'}.`, [['mg_disp', 'Enviar agora']]);
+  if (!r.length) return botoes(ctx, `Ainda não encontrei a sua disponibilidade de ${mes ? nomeMes(mes) : 'este mês'}. Se você enviou pelo aplicativo, confira lá se ficou salva ou avise a coordenação.`, [['mg_disp', 'Enviar agora']]);
   let txt;
   if (r.some(x => x.todas_datas)) txt = 'Você pode em *todas* as datas.';
   else if (r.some(x => x.nenhuma_data)) txt = 'Você não pode em *nenhuma* data.';
@@ -300,7 +310,8 @@ async function iniciarColeta(ctx, mb) {
   const comps = await compromissosDo(mes);
   if (!comps.length) return dizer(ctx, 'Ainda não há datas cadastradas para este período.');
   const musica = ehMusica(mb);
-  await salvarSessao(ctx.tel, { etapa: 'datas', membro_id: String(mb.id), mes, ids: comps.map(c => c.id) });
+  const antes = (await respostasDe(mb.nome, mes)).map(r => r.id);
+  await salvarSessao(ctx.tel, { etapa: 'datas', membro_id: String(mb.id), mes, ids: comps.map(c => c.id), antes });
   const pedido = musica
     ? 'Escreva do seu jeito em quais datas você *NÃO PODE*.\nEx.: "não posso dia 10 nem no réveillon".'
     : 'Escreva do seu jeito em quais datas você *PODE*.\nEx.: "posso dia 10 e no réveillon".';
@@ -445,6 +456,13 @@ async function continuarColeta(ctx, sessao, mensagem, botao) {
   const mb = await membro(sessao.membro_id);
   if (!mb) { await apagarSessao(ctx.tel); return false; }
   if (VER_DATAS.test(t)) return pedirDisponibilidade(ctx, mb);
+  // respondeu pelo app no meio da conversa: encerra a coleta e mostra o que está salvo
+  const porFora = await respondeuPorFora(mb, sessao);
+  if (porFora || JA_RESPONDI.test(t)) {
+    await apagarSessao(ctx.tel);
+    if (['mg_corrigir', 'mg_disp', 'mg_alterar'].includes(botao) || t === 'corrigir' || t === 'alterar') return iniciarColeta(ctx, mb);
+    return minhaDisponibilidade(ctx, mb);
+  }
   if (botao === 'mg_corrigir' || botao === 'mg_disp' || botao === 'mg_alterar' || t === 'corrigir' || t === 'alterar') return iniciarColeta(ctx, mb);
   const todos = await compromissosDo(sessao.mes);
   const comps = sessao.ids.map(id => todos.find(c => String(c.id) === String(id))).filter(Boolean);
@@ -474,6 +492,7 @@ async function continuarColeta(ctx, sessao, mensagem, botao) {
   else {
     r = await interpretarDatas(ctx, comps, mensagem);
   }
+  if (!r && ctx.pausado) return false;                    // desligado: não se mete na conversa
   if (!r) await salvarSessao(ctx.tel, sessao);             // ela respondeu: o prazo do lembrete recomeça
   if (!r) return botoes(ctx, 'Não entendi as datas. Pode escrever de outro jeito? Cite o dia ou o nome do compromisso, como está na lista.', [['mg_cancelar', 'Cancelar']]);
   return avancar(ctx, mb, { ...sessao, naoPode: r.naoPode, motivo: r.motivo, duvida: r.duvida || [] }, comps);
@@ -494,6 +513,9 @@ async function lembrar() {
       const [contato] = await W.db(`whatsapp_contatos?select=optout&membro_id=eq.${encodeURIComponent(e.membro_id)}`);
       const mb = await membro(e.membro_id);
       if (!mb || (contato && contato.optout)) continue;
+      if (await W.nicoDesligado([e.membro_id])) continue;
+      // já respondeu pelo app: não cobra, só encerra a conversa
+      if (await respondeuPorFora(mb, e)) { await apagarSessao(s.telefone); continue; }
       // marca antes de enviar, sem mudar o horário; se a pessoa acabou de responder, não envia
       const marcada = await W.db(`whatsapp_sessoes?telefone=eq.${encodeURIComponent(s.telefone)}&atualizado_em=eq.${encodeURIComponent(s.atualizado_em)}`,
         { method: 'PATCH', prefer: 'return=representation', body: { estado: { ...e, lembrado: true } } });
@@ -555,23 +577,24 @@ const DE_DISPARO = /^(sim|nao|posso|tenho|sim posso|nao posso|nao tenho|tenho di
 
 // FLUXO 1: a pessoa respondeu ao disparo das datas (tocou no botão dele ou respondeu a mensagem)
 // Respostas curtas (sim, posso em todas, ok, cheguei...) continuam com o webhook.
-async function respostaAoDisparo(m, meus, botao, t) {
+async function respostaAoDisparo(m, meus, botao, t, pausado) {
   if (botao) return false;                     // botões do próprio Nicó não são disparo
   if (VER_DATAS.test(t)) return true;
   if (DE_DISPARO.test(t)) return false;
-  const respondeu = m.type === 'button' || !!(m.context && m.context.id) || FALA_DE_DATAS.test(t);
+  // Nicó desligado: só conta o botão do disparo ou a resposta direta a ele
+  const respondeu = m.type === 'button' || !!(m.context && m.context.id) || (!pausado && FALA_DE_DATAS.test(t));
   return respondeu && disparoDeDatas(m, meus);
 }
 
 // devolve true se o assistente respondeu; false deixa o webhook seguir como antes
-async function atender({ m, conteudo, meus, porAudio }) {
+async function atender({ m, conteudo, meus, porAudio, pausado }) {
   const botao = (m.interactive && ((m.interactive.button_reply || {}).id || (m.interactive.list_reply || {}).id)) || null;
   const citada = !!(m.context && m.context.id);
-  const ctx = { tel: m.from, resposta: [], usouIa: false, erro: null, porAudio, citada };
+  const ctx = { tel: m.from, resposta: [], usouIa: false, erro: null, porAudio, citada, pausado };
   let intencao = null, membroId = meus.length === 1 ? meus[0] : null;
   const t = simples(conteudo);
-  const livre = liberado(m.from);
-  const doDisparo = await respostaAoDisparo(m, meus, botao, t);
+  const livre = !pausado && liberado(m.from);   // desligado: só o fluxo das datas
+  const doDisparo = await respostaAoDisparo(m, meus, botao, t, pausado);
   // quem não está liberado só usa o fluxo das datas (conversa aberta, botões dele ou resposta ao disparo)
   const fluxoDatas = doDisparo || (botao ? botao.startsWith('mg_') : false);
   if (!livre && !fluxoDatas && !(await lerSessao(m.from, botao))) return false;
@@ -609,16 +632,17 @@ async function atender({ m, conteudo, meus, porAudio }) {
     }
     if (!i && botao && BOTOES[botao]) i = { intencao: BOTOES[botao], periodo: 'proximos' };
     // resposta ao disparo das datas: é para enviar a disponibilidade (recado segue para a coordenação)
-    if (!i && doDisparo && !RECADO.test(t) && (porPalavras(t) || {}).intencao !== 'PEDIR_COORD') i = { intencao: 'DISPONIBILIDADE' };
+    if (!i && doDisparo && !RECADO.test(t) && !JA_RESPONDI.test(t) && (porPalavras(t) || {}).intencao !== 'PEDIR_COORD') i = { intencao: 'DISPONIBILIDADE' };
     // FLUXO 2: mensagem solta (ex.: "oi") cai abaixo e recebe o menu com as 3 opções
-    if (!i && !DE_DISPARO.test(t)) {
+    if (!i && !pausado && !DE_DISPARO.test(t)) {
       i = porPalavras(t);
       if (!i && (m.type === 'text' || porAudio) && t.length > 2 && t.length <= (porAudio ? AUDIO_MAX : 600)) i = await classificar(ctx, conteudo);
     }
     // primeira mensagem do dia, sobre qualquer coisa: o Nicó se apresenta
-    if ((!i || i.intencao === 'OUTRO') && await primeiraMensagem(m, meus)) i = { intencao: 'AJUDA' };
+    if (!pausado && (!i || i.intencao === 'OUTRO') && await primeiraMensagem(m, meus)) i = { intencao: 'AJUDA' };
     if (!i || i.intencao === 'OUTRO') { if (ctx.usouIa) { intencao = 'OUTRO'; await registrar(); } return false; }
     intencao = i.intencao;
+    if (pausado && (i.intencao === 'COORDENACAO' || i.intencao === 'PEDIR_COORD')) return false;
 
     // assunto de coordenação: só orienta. Resposta a disparo segue para o webhook, que sinaliza a conversa
     if (i.intencao === 'COORDENACAO' || i.intencao === 'PEDIR_COORD') {
@@ -653,4 +677,4 @@ async function atender({ m, conteudo, meus, porAudio }) {
 
 const emColeta = async (tel) => !!(await lerSessao(tel));
 
-module.exports = { atender, emColeta, lembrar, transcrever, liberado, dataDoTurno, porPalavras };
+module.exports = { atender, emColeta, lembrar, transcrever, liberado, dataDoTurno, porPalavras, JA_RESPONDI };

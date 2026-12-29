@@ -818,7 +818,6 @@
       <div class="cp-chips"><button type="button" class="cp-chip ativo" data-quando="agora">Agora</button><button type="button" class="cp-chip" data-quando="depois">Agendar</button></div>
       <div id="cp-quando-bloco" hidden><label>Agendar (vazio = enviar agora)<input type="datetime-local" id="cp-quando"></label></div>
       <details class="cp-mais"><summary>Mais opções</summary>
-        <label>Nome (opcional)<input id="cp-nome" placeholder="Disponibilidade de janeiro"></label>
         <label>Enviar para<select id="cp-janela">
         <option value="">Todos da lista</option>
         <option value="fechada">Só quem está com a janela fechada</option>
@@ -950,7 +949,7 @@
 
   async function disparar() {
     const escolhida = $('cp-lista').selectedOptions[0]?.text || 'Disparo';
-    const nome = $('cp-nome').value.trim() || `${escolhida} - ${new Date().toLocaleDateString('pt-BR')}`, base = filtroDaLista(), m = modelo(), quando = $('cp-quando').value;
+    const nome = `${escolhida} - ${new Date().toLocaleDateString('pt-BR')}`, base = filtroDaLista(), m = modelo(), quando = $('cp-quando').value;
     const texto = $('cp-texto').value.trim(), janela = $('cp-janela').value;
     if (!base || !(m || livre())) return alert('Escolha a lista e a mensagem.');
     if (!$('cp-quando-bloco').hidden && !quando) return alert('Escolha a data e a hora do envio.');
@@ -979,7 +978,7 @@
           agendar_para: quando ? quando + ':00-03:00' : null
         });
         alert(quando ? 'Disparo agendado.' : r.restam ? `Enviando. Faltam ${r.restam}, o agendador conclui.` : 'Disparo processado. Confira o resultado em Histórico.');
-        $('cp-nome').value = ''; $('cp-texto').value = ''; E = await window.wzApi('estado'); desenhar();
+        $('cp-lista').value = ''; $('cp-texto').value = ''; E = await window.wzApi('estado'); desenhar();
       }
     } catch (e) { alert(e.message); }
     b.disabled = false;
@@ -1216,12 +1215,12 @@
   </style>`);
 })();
 
-// Campanhas em passos: nome → lista → mensagem
+// Campanhas em passos: lista → mensagem (o disparo leva o nome da lista)
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tela = document.querySelector('#aba-camp .cp');
-  const form = $('cp-nome').closest('.cp-card');
+  const form = $('cp-lista').closest('.cp-card');
   const listasCard = $('cp-listas').closest('.cp-card');
   const modelosCard = $('md-criar').closest('.cp-card');
   listasCard.hidden = true;
@@ -1234,26 +1233,20 @@
   tela.classList.add('cp-um');
 
   const passo = (n) => { const d = document.createElement('div'); d.className = 'cp-tela'; d.dataset.p = n; return d; };
-  const p1 = passo(1), p2 = passo(2), p3 = passo(3);
-  p1.innerHTML = '<h3>Novo disparo</h3>';
-  p2.innerHTML = '<div class="cp-topo"><button type="button" data-ir-passo="1" aria-label="Voltar">‹</button><b>Escolha a lista</b></div><button type="button" class="cp-row" data-criar><span class="cp-bola">+</span>Criar lista</button><div id="cp-rows"></div>';
-  p3.innerHTML = '<div class="cp-topo"><button type="button" data-ir-passo="2" aria-label="Voltar">‹</button><div><b id="cp-t-nome"></b><small id="cp-t-lista"></small></div></div>';
+  const p2 = passo(2), p3 = passo(3);
+  p2.innerHTML = '<div class="cp-topo"><b>Escolha a lista</b></div><button type="button" class="cp-row" data-criar><span class="cp-bola">+</span>Criar lista</button><div id="cp-rows"></div>';
+  p3.innerHTML = '<div class="cp-topo"><button type="button" data-ir-passo="2" aria-label="Voltar">‹</button><div><b>Mensagem</b><small id="cp-t-lista"></small></div></div>';
 
-  const nome = $('cp-nome').closest('label');
-  nome.firstChild.textContent = 'Nome do disparo';
-  p1.append(nome);
-  p1.insertAdjacentHTML('beforeend', '<p class="cp-dica">Escreva um nome, escolha uma lista e depois a mensagem.</p>');
-  p1.insertAdjacentHTML('beforeend', '<button type="button" class="wa-btn" data-ir-passo="2">Avançar</button><p class="cp-links"><button type="button" data-modelos>Modelos</button></p>');
   $('cp-escala').hidden = true;
   [$('cp-contagem'), $('cp-modelo').closest('label'), $('cp-params'), $('cp-texto').closest('label'), $('cp-anexo').closest('label'), $('cp-previa'),
     form.querySelector('[data-quando]').parentNode, $('cp-quando-bloco'), form.querySelector('.cp-mais'), $('cp-enviar')].forEach(el => p3.append(el));
   $('cp-lista').closest('label').hidden = $('cp-chips').hidden = true;
   form.querySelectorAll(':scope > h3, :scope > .cp-passo').forEach(el => el.hidden = true);
-  form.append(p1, p2, p3);
+  form.append(p2, p3);
 
   const mobile = matchMedia('(max-width:900px)');
-  let atualP = 1;
-  form.insertAdjacentHTML('afterbegin', '<div id="cp-prog"><div id="cp-barra"><span></span></div><ol><li>1. Nome</li><li>2. Lista</li><li>3. Mensagem e envio</li></ol></div>');
+  let atualP = 2;
+  form.insertAdjacentHTML('afterbegin', '<div id="cp-prog"><div id="cp-barra"><span></span></div><ol><li>1. Lista</li><li>2. Mensagem e envio</li></ol></div>');
   form.classList.add('cp-passos');
   const ICO = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const PESSOAS = ICO('M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.8a3.2 3.2 0 0 1 0 6.1');
@@ -1280,26 +1273,23 @@
   }
   // no computador os três passos ficam lado a lado; no celular, um por vez
   function atualizar() {
-    const temNome = !!$('cp-nome').value.trim(), temLista = temNome && !!$('cp-lista').value;
-    [p1, p2, p3].forEach((p, i) => {
-      p.hidden = mobile.matches && i + 1 !== atualP;
-      p.classList.toggle('travado', !mobile.matches && i === 2 && !temLista);
+    const temLista = !!$('cp-lista').value;
+    [p2, p3].forEach((p, i) => {
+      p.hidden = mobile.matches && i + 2 !== atualP;
+      p.classList.toggle('travado', !mobile.matches && p === p3 && !temLista);
       p.inert = p.classList.contains('travado');
     });
-    const feitos = temLista ? 2 : temNome ? 1 : 0;
-    $('cp-barra').firstChild.style.width = ((feitos + (feitos === 2 ? 0.5 : 0.15)) / 3 * 100) + '%';
+    const feitos = temLista ? 1 : 0;
+    $('cp-barra').firstChild.style.width = ((feitos + (feitos ? 0.5 : 0.15)) / 2 * 100) + '%';
     $('cp-prog').querySelectorAll('li').forEach((li, i) => li.className = i < feitos ? 'feito' : i === feitos ? 'agora' : '');
-    $('cp-t-nome').textContent = $('cp-nome').value || 'Mensagem';
     $('cp-t-lista').textContent = $('cp-lista').value ? $('cp-lista').selectedOptions[0].text : '';
   }
   function ir(n) { atualP = n; if (n === 2) linhas(); atualizar(); }
-  $('cp-nome').addEventListener('input', atualizar);
   mobile.addEventListener('change', atualizar);
   form.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.irPasso) {
-      if (+b.dataset.irPasso > 1 && !$('cp-nome').value.trim()) return alert('Dê um nome ao disparo.');
       ir(+b.dataset.irPasso);
     } else if (b.hasAttribute('data-criar')) window.wzListas.editar(null);
     else if (b.hasAttribute('data-editar')) window.wzListas.editar(b.dataset.editar);
@@ -1307,16 +1297,15 @@
       window.wzListas.editar(null, { nome: (b.dataset.nome.replace(/^Ministério: /, '') + ' (minha)').slice(0, 40), ids: ids || [] })).catch(e => alert(e.message));
     else if (b.hasAttribute('data-excluir')) window.wzListas.apagar(b.dataset.excluir);
     else if (b.dataset.v) { $('cp-lista').value = b.dataset.v; $('cp-lista').dispatchEvent(new Event('change')); linhas(); ir(3); }
-    else if (b.hasAttribute('data-modelos')) $('wz-barra').querySelector('[data-ir="modelos"]').click();
   });
   // a lista foi redesenhada: atualiza as linhas; depois de enviar, volta ao começo
-  new MutationObserver(() => setTimeout(() => { linhas(); if (!$('cp-nome').value) atualP = 1; atualizar(); })).observe($('cp-lista'), { childList: true });
+  new MutationObserver(() => setTimeout(() => { linhas(); if (!$('cp-lista').value) atualP = 2; atualizar(); })).observe($('cp-lista'), { childList: true });
 
   document.head.insertAdjacentHTML('beforeend', `<style>
     .cp.cp-um{grid-template-columns:minmax(0,560px);justify-content:center}
     .cp-tela[hidden]{display:none}
     #cp-barra{height:8px;border-radius:4px;background:#e4e6eb;overflow:hidden} #cp-barra span{display:block;height:100%;background:#008069;transition:width .3s}
-    #cp-prog ol{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:8px 0 14px;padding:0;font-weight:700;font-size:13px;color:#8696a0;text-align:left}
+    #cp-prog ol{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;list-style:none;margin:8px 0 14px;padding:0;font-weight:700;font-size:13px;color:#8696a0;text-align:left}
     #cp-prog li.feito,#cp-prog li.agora{color:#008069} #cp-prog li.feito::after{content:" ✓"}
     #cp-rows{max-height:55vh;overflow-y:auto}
     .cp-dica{margin:10px 0;color:#667781;font-size:14px;text-align:left}
@@ -1335,7 +1324,7 @@
     .cp .cp-acoes .cp-acao.excluir:hover{background:#fdeeee!important;color:#b42318!important}
     @media(min-width:901px){
       .cp.cp-um{grid-template-columns:minmax(0,1fr)}
-      .cp .cp-card.cp-passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;background:none;box-shadow:none;padding:0}
+      .cp .cp-card.cp-passos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;background:none;box-shadow:none;padding:0}
       #cp-prog{grid-column:1/-1}
       .cp-passos .cp-tela{background:#fff;border-radius:14px;padding:18px;min-height:62vh;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:opacity .2s}
       .cp-tela.travado{opacity:.45}

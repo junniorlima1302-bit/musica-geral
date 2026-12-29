@@ -230,6 +230,12 @@
       catch (e) {}
     }
   }
+  const irAoFim = () => { $('wz-msgs').scrollTop = $('wz-msgs').scrollHeight; };
+  // imagem ou áudio que termina de carregar também não pode empurrar o fim para fora da tela
+  ['load', 'loadedmetadata'].forEach(ev => $('wz-msgs').addEventListener(ev, () => {
+    const c = $('wz-msgs');
+    if (c.scrollHeight - c.scrollTop - c.clientHeight < 300) irAoFim();
+  }, true));
   async function carregarConversa(guardada) {
     const id = atual;
     if (!id) return;
@@ -264,7 +270,8 @@
       return `${sep}<div class="wz-b ${m.minha ? 'minha' : ''} ${m.modelo ? 'modelo' : ''} ${reag ? 'com' : ''}">${acoes}${cita}${anexos}${m.audio ? `<audio controls data-midia="${esc(m.audio)}" style="display:block;width:240px;max-width:100%"></audio>` : m.modelo ? window.wzCartao(m.modelo, meta) : zap(m.texto) + meta}${reag}</div>`;
     }).join('') || '<div class="wz-centro">Nenhuma mensagem ainda.</div>';
     caixa.querySelectorAll('audio[data-midia]').forEach(ligarAudio);
-    if (noFim) caixa.scrollTop = caixa.scrollHeight;
+    // os botões e citações são montados logo depois e aumentam a altura: rola de novo até o fim
+    if (noFim) { irAoFim(); requestAnimationFrame(irAoFim); setTimeout(irAoFim, 250); }
   }
 
   // cada áudio recebido é baixado uma vez e reaproveitado

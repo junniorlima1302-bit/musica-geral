@@ -219,11 +219,12 @@
 
   const marca = (m) => tiques(m.status);
 
-  async function carregarConversa() {
+  const guardadas = new Map(); // conversas já abertas aparecem na hora e atualizam em seguida
+  async function carregarConversa(guardada) {
     const id = atual;
     if (!id) return;
     let d;
-    try { d = await api('conversa', { membro_id: id }); }
+    try { d = guardada || await api('conversa', { membro_id: id }); guardadas.set(id, d); }
     catch (e) { if (id === atual) $('wz-msgs').innerHTML = `<div class="wz-centro">${esc(e.message)}</div>`; desenhado = ''; return; }
     if (id !== atual) return;
 
@@ -374,7 +375,9 @@
     $('wz-rodape').hidden = true;
     $('wz-texto').value = '';
     $('wz-msgs').innerHTML = '<div class="wz-centro">Carregando...</div>';
-    marcarVisto(id); desenharLista(); carregarConversa();
+    marcarVisto(id); desenharLista();
+    if (guardadas.has(id)) carregarConversa(guardadas.get(id));
+    carregarConversa();
   }
 
   // botão "Mensagem" da tela de Contatos

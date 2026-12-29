@@ -738,7 +738,7 @@
   // modelo aprovado para uma pessoa só (janela fechada)
   $('wz-aviso').insertAdjacentHTML('afterend', '<button type="button" id="wz-um" hidden>Enviar modelo</button>');
   document.body.insertAdjacentHTML('beforeend', `<div id="wz-um-fundo" class="wa-modal-fundo"><div class="wa-modal" style="max-width:460px;text-align:left">
-    <h3>Enviar modelo</h3><input type="search" id="um-busca" placeholder="Pesquisar modelo" aria-label="Pesquisar modelo" style="display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:1px solid #d1d7db;border-radius:8px;font-size:16px"><select id="um-modelo" style="width:100%;padding:10px"></select><div id="um-campos"></div><div id="um-previa" class="wz-b minha modelo"></div>
+    <h3>Enviar modelo</h3><input type="search" id="um-busca" placeholder="Pesquisar modelo" aria-label="Pesquisar modelo" style="display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:1px solid #d1d7db;border-radius:8px;font-size:16px"><select id="um-modelo" style="width:100%;padding:10px"></select><div id="um-campos"></div><label id="um-anexo-l" hidden style="display:block;margin-top:10px;text-align:left"><span id="um-anexo-rot"></span><input type="file" id="um-anexo" style="display:block;width:100%;margin-top:4px"></label><div id="um-previa" class="wz-b minha modelo"></div>
     <div class="wa-acoes"><button type="button" class="wa-btn sec" id="um-fechar">Cancelar</button><button type="button" class="wa-btn" id="um-enviar">Enviar</button></div></div></div>`);
   document.head.insertAdjacentHTML('beforeend', `<style>
     #wz #wz-um{display:block;margin:8px auto 0!important;padding:10px 20px!important;border-radius:21px;background:#008069!important;color:#fff!important;font-weight:700}
@@ -752,7 +752,12 @@
     const trocar = (t) => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (x, k) => v[k] ? v[k].replace('{{nome}}', $('wz-nome').textContent.split(' ')[0]) : x);
     $('um-previa').innerHTML = window.wzCartao(window.wzPartes((meus[$('um-modelo').value] || {}).components, trocar));
   };
+  const midiaDe = (m) => m?.components.find(c => c.type === 'HEADER' && c.format !== 'TEXT')?.format || '';
   const camposUm = () => {
+    const midia = midiaDe(meus[$('um-modelo').value]);
+    $('um-anexo').value = ''; $('um-anexo-l').hidden = !midia;
+    $('um-anexo').accept = midia === 'IMAGE' ? 'image/jpeg,image/png' : 'application/pdf';
+    $('um-anexo-rot').textContent = midia === 'IMAGE' ? 'Imagem do modelo' : 'PDF do modelo';
     const chaves = [...new Set([...textoDe(meus[$('um-modelo').value]).matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[1]))];
     const m = meus[$('um-modelo').value];
     $('um-campos').innerHTML = window.wzCamposModelo(m, textoDe(m), chaves, () => '', 'display:block;width:100%;box-sizing:border-box;padding:10px;font-size:16px');
@@ -766,7 +771,7 @@
     if ([...$('um-modelo').options].some(o => o.value === antes)) $('um-modelo').value = antes;
     const achou = $('um-modelo').value !== '';
     $('um-enviar').disabled = !achou;
-    if (!achou) { $('um-campos').innerHTML = ''; $('um-previa').innerHTML = ''; }
+    if (!achou) { $('um-anexo-l').hidden = true; $('um-campos').innerHTML = ''; $('um-previa').innerHTML = ''; }
     else if ($('um-modelo').value !== antes) camposUm();
   };
   $('um-busca').oninput = opcoesUm;
@@ -775,7 +780,7 @@
   $('wz-um').onclick = async () => {
     destino = atual;
     try {
-      meus = (await api('modelos')).modelos.filter(m => !/^(hello_world|sample_)/.test(m.name) && !m.components.some(c => c.type === 'HEADER' && c.format !== 'TEXT'));
+      meus = (await api('modelos')).modelos.filter(m => !/^(hello_world|sample_)/.test(m.name) && midiaDe(m) !== 'VIDEO');
     } catch (e) { return alert(e.message); }
     if (!meus.length) return alert('Nenhum modelo aprovado ainda. Crie em Modelos, na barra lateral.');
     $('um-busca').value = ''; $('um-modelo').innerHTML = '';
@@ -784,6 +789,8 @@
   $('um-enviar').onclick = async () => {
     const m = meus[$('um-modelo').value], p = valores(), b = $('um-enviar');
     if (Object.values(p).some(x => !x)) return alert('Preencha todos os campos.');
+    const arquivo = $('um-anexo').files[0];
+    if (midiaDe(m) && !arquivo) return alert('Este modelo precisa de imagem ou PDF.');
     b.disabled = true;
     try {
       const est = await api('estado');
@@ -792,7 +799,7 @@
         tipo: /^mg_(disponibilidade|pend)/.test(m.name) ? 'disponibilidade' : m.name.startsWith('mg_escala') ? 'escala_repertorio' : 'personalizada',
         titulo: `${m.name} - ${$('wz-nome').textContent}`, modo: 'modelo', filtro: { tipo: 'pessoas', ids: [String(destino)] },
         modelo: { nome: m.name, idioma: m.language, componentes: m.components, parametros: p, sufixo_url: '' },
-        contexto: { mes, mes_ref: est.mes_ativo, link_app: est.app_url || location.origin }, anexos: []
+        contexto: { mes, mes_ref: est.mes_ativo, link_app: est.app_url || location.origin }, anexos: midiaDe(m) ? [await window.wzSubir(arquivo)] : []
       });
       $('wz-um-fundo').classList.remove('aberto'); desenhado = ''; carregarConversa();
     } catch (e) { alert(e.message); }

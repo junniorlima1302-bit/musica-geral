@@ -25,11 +25,16 @@ async function dbTudo(caminho) {
   }
 }
 
-// Nicó desligado nesta conversa? (botão na tela). Sem a coluna no banco, fica ligado.
+// Nicó desligado nesta conversa? (botão na tela). Religa sozinho quando a janela de 24h fecha.
+// Chame ANTES de atualizar ultima_msg_em. Sem a coluna no banco, fica ligado.
 async function nicoDesligado(ids) {
   try {
-    const r = await db(`whatsapp_contatos?select=membro_id&nico_off=is.true&membro_id=in.(${ids.map(encodeURIComponent).join(',')})&limit=1`);
-    return r.length > 0;
+    const lista = ids.map(encodeURIComponent).join(',');
+    const r = await db(`whatsapp_contatos?select=membro_id,ultima_msg_em&nico_off=is.true&membro_id=in.(${lista})`);
+    if (!r.length) return false;
+    if (r.some(c => janelaAberta(c.ultima_msg_em))) return true;
+    await db(`whatsapp_contatos?membro_id=in.(${lista})`, { method: 'PATCH', body: { nico_off: false }, prefer: 'return=minimal' });
+    return false;
   } catch (e) { console.error('nicó:', e.message); return false; }
 }
 

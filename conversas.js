@@ -212,7 +212,7 @@
       if (atualLista && !listas.includes(atualLista)) fecharTransmissao();
       // conversa que já está aberta na tela conta como vista
       if (atual && !document.hidden && !$('aba-conversas').hidden && $('wz').classList.contains('aberta')) marcarVisto(atual);
-      desenharListas(); desenharLista(); contarPendentes();
+      desenharListas(); desenharLista(); contarPendentes(); adiantar();
     }
     catch (e) { $('wz-lista').innerHTML = `<div class="wz-centro">${esc(e.message)}</div>`; }
   }
@@ -220,6 +220,16 @@
   const marca = (m) => tiques(m.status);
 
   const guardadas = new Map(); // conversas já abertas aparecem na hora e atualizam em seguida
+  let adiantou = false;
+  async function adiantar() {
+    if (adiantou || !conversas.length) return;
+    adiantou = true;
+    for (const c of conversas.slice(0, 12)) {
+      if (guardadas.has(c.membro_id)) continue;
+      try { const d = await api('conversa', { membro_id: c.membro_id }); if (!guardadas.has(c.membro_id)) guardadas.set(c.membro_id, d); }
+      catch (e) {}
+    }
+  }
   async function carregarConversa(guardada) {
     const id = atual;
     if (!id) return;

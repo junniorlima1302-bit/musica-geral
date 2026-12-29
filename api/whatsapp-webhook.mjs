@@ -129,6 +129,7 @@ const PROCURE = 'Oi! Aqui é o Nicó. Sobre esse assunto, procure a coordenaçã
 // número sem cadastro: aparece nas Conversas, avisa a coordenação e responde no máximo 1x a cada 7 dias
 async function desconhecido(m, conteudo) {
   const id = `num:${W.chaveTelefone(m.from)}`;
+  const desligado = await W.nicoDesligado([id]);   // antes de atualizar a janela
   const [antes] = await W.db(`whatsapp_contatos?select=ultima_msg_em,optout&membro_id=eq.${encodeURIComponent(id)}`);
   const t = simples(conteudo);
   const parou = t === 'parar' || t === 'sair';
@@ -141,7 +142,7 @@ async function desconhecido(m, conteudo) {
   if (parou || (antes && antes.optout && t !== 'voltar')) return;
   const desde = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const enviadas = await W.db(`whatsapp_mensagens?select=texto&telefone=eq.${encodeURIComponent(m.from)}&criado_em=gte.${desde}`);
-  if (enviadas.some(x => x.texto === BOAS_VINDAS) || await W.nicoDesligado([id])) return;
+  if (enviadas.some(x => x.texto === BOAS_VINDAS) || desligado) return;
   try {
     const wa = await W.enviarMensagem(m.from, W.texto(BOAS_VINDAS));
     await W.db('whatsapp_mensagens', { method: 'POST', prefer: 'return=minimal', body: { wa_message_id: wa, telefone: m.from, texto: BOAS_VINDAS } });

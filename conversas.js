@@ -244,6 +244,7 @@
     catch (e) { if (id === atual) $('wz-msgs').innerHTML = `<div class="wz-centro">${esc(e.message)}</div>`; desenhado = ''; return; }
     if (id !== atual) return;
 
+    mostrarNico(d.nico !== false);
     $('wz-rodape').hidden = false;
     const pode = d.janela && !d.optout;
     $('wz-linha').hidden = !pode;
@@ -322,7 +323,7 @@
 
   function abrirTransmissao(nome) {
     descartarAudio();
-    atual = null; atualLista = nome; desenhado = ''; citar(null); $('wz-um').hidden = true;
+    atual = null; atualLista = nome; desenhado = ''; citar(null); $('wz-um').hidden = true; $('wz-nico').hidden = true;
     $('wz').classList.add('aberta');
     $('wz-cab').hidden = false;
     $('wz-nome').textContent = nome;
@@ -384,7 +385,7 @@
     if (!c) return;
     descartarAudio();
     atualLista = null; $('wz-opcoes').hidden = $('wz-modelo').hidden = true; desenharListas();
-    atual = id; desenhado = ''; citar(null); $('wz-um').hidden = true;
+    atual = id; desenhado = ''; citar(null); $('wz-um').hidden = true; $('wz-nico').hidden = true;
     $('wz').classList.add('aberta');
     $('wz-cab').hidden = false;
     $('wz-nome').textContent = c.nome;
@@ -682,11 +683,32 @@
   $('wz-ed-pessoas').onchange = (e) => { e.target.checked ? marcados.add(e.target.value) : marcados.delete(e.target.value); contarMarcados(); };
 
   $('wz-lista').insertAdjacentHTML('beforebegin', '<div id="wz-transm"></div>');
+  $('wz-nome').insertAdjacentHTML('afterend', '<button type="button" id="wz-nico" role="switch" hidden></button>');
+  function mostrarNico(ligado) {
+    const b = $('wz-nico');
+    b.hidden = false;
+    b.setAttribute('aria-checked', ligado);
+    b.textContent = ligado ? '● Nicó ligado' : '○ Nicó desligado';
+  }
+  $('wz-nico').onclick = async () => {
+    const id = atual, b = $('wz-nico');
+    if (!id) return;
+    b.disabled = true;
+    try {
+      const { nico } = await api('nico', { membro_id: id, ativo: b.getAttribute('aria-checked') !== 'true' });
+      if (guardadas.has(id)) guardadas.get(id).nico = nico;
+      if (atual === id) mostrarNico(nico);
+    } catch (e) { alert(e.message); }
+    b.disabled = false;
+  };
   $('wz-nome').insertAdjacentHTML('afterend', '<button type="button" id="wz-opcoes" title="Editar, renomear ou apagar a lista" aria-label="Opções da lista" hidden>⋮</button>');
   $('wz-linha').insertAdjacentHTML('afterend', '<button type="button" id="wz-modelo" hidden>Enviar modelo aprovado (vale fora das 24h)</button>');
   document.head.insertAdjacentHTML('beforeend', `<style>
     #wz-transm{flex:0 0 auto;max-height:40%;overflow-y:auto;border-bottom:6px solid #f0f2f5}
     #wz-transm:empty{display:none}
+    #wz #wz-nico{width:auto!important;min-height:0!important;flex:0 0 auto;margin:0 0 0 auto!important;padding:6px 12px!important;border:0!important;border-radius:16px!important;box-shadow:none!important;background:#e4e6eb!important;color:#54656f!important;font-family:inherit!important;font-size:13px!important;font-weight:700;cursor:pointer}
+    #wz #wz-nico[aria-checked="true"]{background:#008069!important;color:#fff!important}
+    #wz #wz-nico[hidden]{display:none!important}
     #wz #wz-opcoes{margin-left:auto!important;font-size:22px;padding:2px 10px!important}
     #wz #wz-modelo{display:block;margin:6px auto 0!important;padding:4px 10px!important;color:#008069!important;font-weight:700;font-size:13px}
     #wz #wz-modelo[hidden]{display:none}

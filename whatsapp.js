@@ -93,7 +93,9 @@
       ${selo(c.status)}<span class="wa-pill">${TIPOS[c.tipo]}</span>
       <div class="wa-rotulo">Data e hora</div>${quandoFmt(c.agendada_para)}
       ${c.erro ? `<div class="wa-aviso" style="margin-top:10px">${esc(c.erro)}</div>` : ''}
-      <div class="wa-rotulo">Mensagem</div><div class="wa-balao">${esc(corpo)}</div>
+      <div class="wa-rotulo">Mensagem</div>${c.modo !== 'texto' && c.modelo && window.wzCartao
+        ? `<div class="wz-b minha modelo">${window.wzCartao(window.wzPartes(c.modelo.componentes, t => t.replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi, (x, k) => { const v = (c.modelo.parametros || {})[k] || x; return v.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (y, n) => (c.contexto || {})[n] || y); })))}</div>`
+        : `<div class="wa-balao">${esc(corpo)}</div>`}
       ${(c.anexos || []).length ? '<div class="wa-rotulo">Anexos</div>' + c.anexos.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.nome)}</a>`).join('<br>') : ''}
       <div class="wa-rotulo">Destinatários (${d.length})${c.resumo.total ? ` · ${c.resumo.lidas} lidas · ${c.resumo.respostas} respostas · ${c.resumo.falhas} falhas` : ''}</div>
       ${d.map(x => `<div class="wa-linha"><div>${esc(x.nome)}<small>${esc(x.erro || (x.resposta ? 'Resposta: ' + x.resposta : x.telefone || ''))}</small></div>${pill(x.status)}</div>`).join('') || '<div class="wa-vazio">Ninguém.</div>'}

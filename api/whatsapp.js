@@ -4,15 +4,20 @@ const W = require('./_whatsapp');
 const TIPOS = ['disponibilidade', 'lembrete', 'escala', 'escala_repertorio', 'evento', 'personalizada'];
 const UUID = /^[0-9a-f-]{36}$/i;
 
+const conferidos = new Map(); // sessão já conferida há menos de 1 minuto (só enquanto a função está ativa)
 async function admin(req) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) return { status: 401, erro: 'sem sessão' };
+  const visto = conferidos.get(token);
+  if (visto && visto.ate > Date.now()) return { id: visto.id };
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const r = await fetch(`${W.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: chave, Authorization: `Bearer ${token}` } });
   if (!r.ok) return { status: 401, erro: 'sessão inválida' };
   const eu = await r.json();
   const p = await W.db(`usuarios?select=papel&id=eq.${encodeURIComponent(eu.id)}`);
   if (!p[0] || p[0].papel !== 'admin') return { status: 403, erro: 'acesso restrito à coordenação' };
+  if (conferidos.size > 50) conferidos.clear();
+  conferidos.set(token, { id: eu.id, ate: Date.now() + 60000 });
   return { id: eu.id };
 }
 
@@ -407,11 +412,13 @@ const ACOES = {
 
   async conversa({ membro_id }) {
     const id = encodeURIComponent(String(membro_id || ''));
-    const [c] = await W.db(`whatsapp_contatos?select=membro_id,telefone,ultima_msg_em,optout&membro_id=eq.${id}`);
-    const [m] = String(membro_id).startsWith('num:') ? [{ nome: `Sem cadastro +${c && c.telefone}` }]
-      : String(membro_id).startsWith('ext:')
-      ? await W.db(`coral_pessoas?select=nome&id=eq.${id}`)
-      : await W.db(`membros?select=nome&id=eq.${id}`);
+    const texto = String(membro_id || '');
+    // contato e nome ao mesmo tempo
+    const [[c], nomes] = await Promise.all([
+      W.db(`whatsapp_contatos?select=membro_id,telefone,ultima_msg_em,optout&membro_id=eq.${id}`),
+      texto.startsWith('num:') ? null : W.db(`${texto.startsWith('ext:') ? 'coral_pessoas' : 'membros'}?select=nome&id=eq.${id}`)
+    ]);
+    const m = nomes ? nomes[0] : { nome: `Sem cadastro +${c && c.telefone}` };
     if (!c || !c.telefone || !m) throw new Error('Contato sem telefone');
     // busca no banco só o que é deste telefone (os 8 últimos dígitos valem com e sem o 9º dígito)
     const fim = String(c.telefone).replace(/\D/g, '').slice(-8);

@@ -434,9 +434,10 @@ const ACOES = {
   },
 
   async nico({ membro_id, ativo }) {
-    const contatos = await W.dbTudo('whatsapp_contatos?select=membro_id,telefone&order=membro_id');
+    const contatos = await W.dbTudo('whatsapp_contatos?select=membro_id,telefone,ultima_msg_em&order=membro_id');
     const eu = contatos.find(c => c.membro_id === String(membro_id || ''));
     if (!eu || !eu.telefone) throw new Error('Contato sem telefone');
+    if (ativo !== true && !W.janelaAberta(eu.ultima_msg_em)) throw new Error('A janela de 24h desta conversa está fechada, então o Nicó continua ligado.');
     // vale para o telefone: pessoas que dividem o número ficam iguais
     const ids = contatos.filter(c => c.telefone && W.chaveTelefone(c.telefone) === W.chaveTelefone(eu.telefone)).map(c => c.membro_id);
     try {

@@ -44,6 +44,25 @@
     return s.replace(/\u0000(\d+)\u0000/g, (_, i) => guardados[i]);
   };
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  // modelo desenhado como no WhatsApp: cabeçalho, corpo, rodapé, hora e botões
+  const icoBotao = { URL: 'M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5', PHONE_NUMBER: 'M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1' };
+  const RESPOSTA = 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6';
+  window.wzCartao = (m, meta = '') => `<span class="wt">${m.midia ? `<span class="wt-midia">${m.midia === 'IMAGE' ? '🖼️ Imagem' : m.midia === 'VIDEO' ? '🎬 Vídeo' : '📄 Documento'}</span>` : ''}${m.cabecalho ? `<span class="wt-cab">${zap(m.cabecalho)}</span>` : ''}<span class="wt-corpo">${zap(m.corpo)}</span>${m.rodape ? `<span class="wt-rod">${esc(m.rodape)}</span>` : ''}</span>${meta}${(m.botoes || []).length ? `<span class="wt-botoes">${m.botoes.map(b => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icoBotao[b.tipo] || RESPOSTA}"/></svg>${esc(b.texto)}</span>`).join('')}</span>` : ''}`;
+  // partes a partir dos componentes da Meta; "trocar" preenche as variáveis
+  window.wzPartes = (componentes, trocar = (t) => t) => {
+    const c = (tipo) => (componentes || []).find(x => x.type === tipo) || {};
+    const h = c('HEADER');
+    return {
+      midia: h.format && h.format !== 'TEXT' ? h.format : '', cabecalho: h.text ? trocar(h.text) : '',
+      corpo: trocar(c('BODY').text || ''), rodape: c('FOOTER').text || '',
+      botoes: (c('BUTTONS').buttons || []).map(b => ({ tipo: b.type, texto: b.text }))
+    };
+  };
+  const tique = (dois, classe = '') => `<svg class="tq ${classe}" viewBox="0 0 16 11" aria-hidden="true"><path d="${dois ? 'M1 6l3 3 6-7.500M7.500 8.500l.500.500 6-7.500' : 'M4 6l3 3 6-7.500'}"/></svg>`;
+  const tiques = (status) => status === 'falhou' ? '<span class="falha">falhou</span>'
+    : status === 'lida' ? tique(true, 'lida') : tique(status === 'entregue');
+
   const fmt = (d, o) => d ? new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Fortaleza', ...o }) : '';
   const hora = (d) => fmt(d, { hour: '2-digit', minute: '2-digit' });
   const dia = (d) => fmt(d, { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -156,7 +175,7 @@
     $('wz-lista').innerHTML = conversas.filter(c => norm(c.nome).includes(t)).map(c => `
       <div class="wz-item ${c.membro_id === atual ? 'ativo' : ''}" data-id="${esc(c.membro_id)}">
         <span class="wz-foto">${esc(iniciais(c.nome))}</span>
-        <span class="wz-resumo"><b>${esc(c.nome)}</b><small>${respondeu(c) ? '<span class="wz-resp">Respondeu ao disparo</span> ' : ''}${c.minha ? 'Você: ' : ''}${c.ultima === '[audio]' ? '🎤 Áudio' : zap(c.ultima).replace(/<[^>]+>/g, '')}</small></span>
+        <span class="wz-resumo"><b>${esc(c.nome)}</b><small>${respondeu(c) ? '<span class="wz-resp">Respondeu ao disparo</span> ' : ''}${c.minha ? (c.status ? tiques(c.status) + ' ' : 'Você: ') : ''}${c.ultima === '[audio]' ? '🎤 Áudio' : zap(c.ultima).replace(/<[^>]+>/g, '')}</small></span>
         <span class="wz-hora">${c.quando ? (dia(c.quando) === dia(Date.now()) ? hora(c.quando) : fmt(c.quando, { day: '2-digit', month: '2-digit' })) : ''}</span>
       </div>`).join('') || '<div class="wz-centro">Nenhum contato com telefone.</div>';
   }
@@ -198,8 +217,7 @@
     catch (e) { $('wz-lista').innerHTML = `<div class="wz-centro">${esc(e.message)}</div>`; }
   }
 
-  const marca = (m) => m.status === 'falhou' ? '<span class="falha">falhou</span>'
-    : m.status === 'lida' ? '<span class="lida">✓✓</span>' : m.status === 'entregue' ? '✓✓' : '✓';
+  const marca = (m) => tiques(m.status);
 
   async function carregarConversa() {
     const id = atual;
@@ -228,10 +246,11 @@
       const anexos = (m.anexos || []).map(a => a.tipo === 'audio' ? tocador(a) : a.tipo === 'image' ? `<img src="${esc(a.url)}" alt="${esc(a.nome)}">`
         : `<a href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.nome)}</a><br>`).join('');
       const q = m.responde_a && d.mensagens.find(x => x.id === m.responde_a);
-      const cita = q ? `<div class="wz-cita">${zap(q.texto.slice(0, 120))}</div>` : '';
+      const cita = q ? `<div class="wz-cita ${q.minha ? '' : 'deles'}" data-q="1"><b class="wv-autor">${q.minha ? 'Música Geral Fortaleza' : esc($('wz-nome').textContent)}</b>${zap((q.modelo ? q.modelo.corpo : q.texto).slice(0, 120))}</div>` : '';
       const acoes = pode && m.id ? `<span class="wz-acoes" data-m="${esc(m.id)}"><button type="button" data-citar title="Responder">↩</button><button type="button" data-reagir title="Reagir">☺</button></span>` : '';
       const reag = (m.reacoes || []).length ? `<span class="wz-reac">${esc(m.reacoes.join(' '))}</span>` : '';
-      return `${sep}<div class="wz-b ${m.minha ? 'minha' : ''} ${reag ? 'com' : ''}">${acoes}${cita}${anexos}${m.audio ? `<audio controls data-midia="${esc(m.audio)}" style="display:block;width:240px;max-width:100%"></audio>` : zap(m.texto)}<span class="wz-meta" title="${esc(m.erro || '')}">${hora(m.quando)} ${m.minha ? marca(m) : ''}</span>${reag}</div>`;
+      const meta = `<span class="wz-meta" title="${esc(m.erro || '')}">${hora(m.quando)} ${m.minha ? marca(m) : ''}</span>`;
+      return `${sep}<div class="wz-b ${m.minha ? 'minha' : ''} ${m.modelo ? 'modelo' : ''} ${reag ? 'com' : ''}">${acoes}${cita}${anexos}${m.audio ? `<audio controls data-midia="${esc(m.audio)}" style="display:block;width:240px;max-width:100%"></audio>` : m.modelo ? window.wzCartao(m.modelo, meta) : zap(m.texto) + meta}${reag}</div>`;
     }).join('') || '<div class="wz-centro">Nenhuma mensagem ainda.</div>';
     caixa.querySelectorAll('audio[data-midia]').forEach(ligarAudio);
     if (noFim) caixa.scrollTop = caixa.scrollHeight;
@@ -277,7 +296,8 @@
         const sep = dia(e.quando) !== ultimoDia ? `<div class="wz-dia">${ultimoDia = dia(e.quando)}</div>` : '';
         const anexos = e.anexos.map(a => a.tipo === 'audio' ? tocador(a) : `<a href="${esc(a.url)}" target="_blank" rel="noopener">📎 ${esc(a.nome)}</a><br>`).join('');
         const situacao = e.status === 'agendada' ? 'agendada' : e.status === 'cancelada' ? 'cancelada' : `enviada para ${e.enviadas} de ${e.total}`;
-        return `${sep}<div class="wz-b minha" data-envio="${esc(e.id)}" title="Ver quem recebeu">${anexos}${zap(e.texto)}<span class="wz-meta">${hora(e.quando)} · ${situacao}</span></div>`;
+        const meta = `<span class="wz-meta">${hora(e.quando)} · ${situacao}</span>`;
+        return `${sep}<div class="wz-b minha ${e.modelo ? 'modelo' : ''}" data-envio="${esc(e.id)}" title="Ver quem recebeu">${anexos}${e.modelo ? window.wzCartao(e.modelo, meta) : zap(e.texto) + meta}</div>`;
       }).join('');
     $('wz-msgs').scrollTop = $('wz-msgs').scrollHeight;
   }
@@ -663,6 +683,7 @@
     $('wz-barra').querySelector('[data-ir="camp"]').click();
     await window.wzListasMudou();
     $('cp-lista').value = 'g:' + nome;
+    $('cp-lista').dispatchEvent(new Event('change'));
   };
   $('wz-msgs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-envio]');
@@ -717,7 +738,7 @@
   // modelo aprovado para uma pessoa só (janela fechada)
   $('wz-aviso').insertAdjacentHTML('afterend', '<button type="button" id="wz-um" hidden>Enviar modelo</button>');
   document.body.insertAdjacentHTML('beforeend', `<div id="wz-um-fundo" class="wa-modal-fundo"><div class="wa-modal" style="max-width:460px;text-align:left">
-    <h3>Enviar modelo</h3><select id="um-modelo" style="width:100%;padding:10px"></select><div id="um-campos"></div><p id="um-previa" style="white-space:pre-wrap;background:#d9fdd3;border-radius:10px;padding:10px"></p>
+    <h3>Enviar modelo</h3><input type="search" id="um-busca" placeholder="Pesquisar modelo" aria-label="Pesquisar modelo" style="display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:1px solid #d1d7db;border-radius:8px;font-size:16px"><select id="um-modelo" style="width:100%;padding:10px"></select><div id="um-campos"></div><div id="um-previa" class="wz-b minha modelo"></div>
     <div class="wa-acoes"><button type="button" class="wa-btn sec" id="um-fechar">Cancelar</button><button type="button" class="wa-btn" id="um-enviar">Enviar</button></div></div></div>`);
   document.head.insertAdjacentHTML('beforeend', `<style>
     #wz #wz-um{display:block;margin:8px auto 0!important;padding:10px 20px!important;border-radius:21px;background:#008069!important;color:#fff!important;font-weight:700}
@@ -728,7 +749,8 @@
   const valores = () => Object.fromEntries([...$('um-campos').querySelectorAll('input[data-k]')].map(i => [i.dataset.k, i.value.trim()]));
   const previaUm = () => {
     const v = valores();
-    $('um-previa').textContent = textoDe(meus[$('um-modelo').value]).replace(/\{\{\s*(\w+)\s*\}\}/g, (x, k) => v[k] ? v[k].replace('{{nome}}', $('wz-nome').textContent.split(' ')[0]) : x);
+    const trocar = (t) => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (x, k) => v[k] ? v[k].replace('{{nome}}', $('wz-nome').textContent.split(' ')[0]) : x);
+    $('um-previa').innerHTML = window.wzCartao(window.wzPartes((meus[$('um-modelo').value] || {}).components, trocar));
   };
   const camposUm = () => {
     const chaves = [...new Set([...textoDe(meus[$('um-modelo').value]).matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[1]))];
@@ -737,6 +759,17 @@
     previaUm();
   };
   $('um-modelo').onchange = camposUm;
+  const opcoesUm = () => {
+    const sem = (s) => norm(s).replace(/_/g, ' ').trim(), t = sem($('um-busca').value), antes = $('um-modelo').value;
+    $('um-modelo').innerHTML = meus.map((m, i) => [m, i]).filter(([m]) => sem([m.name, ...m.components.map(c => c.text || '')].join(' ')).includes(t))
+      .map(([m, i]) => `<option value="${i}">${esc(m.name)}</option>`).join('') || '<option value="">Nenhum modelo encontrado</option>';
+    if ([...$('um-modelo').options].some(o => o.value === antes)) $('um-modelo').value = antes;
+    const achou = $('um-modelo').value !== '';
+    $('um-enviar').disabled = !achou;
+    if (!achou) { $('um-campos').innerHTML = ''; $('um-previa').innerHTML = ''; }
+    else if ($('um-modelo').value !== antes) camposUm();
+  };
+  $('um-busca').oninput = opcoesUm;
   $('um-campos').oninput = previaUm;
   $('um-fechar').onclick = () => $('wz-um-fundo').classList.remove('aberto');
   $('wz-um').onclick = async () => {
@@ -745,8 +778,8 @@
       meus = (await api('modelos')).modelos.filter(m => !/^(hello_world|sample_)/.test(m.name) && !m.components.some(c => c.type === 'HEADER' && c.format !== 'TEXT'));
     } catch (e) { return alert(e.message); }
     if (!meus.length) return alert('Nenhum modelo aprovado ainda. Crie em Modelos, na barra lateral.');
-    $('um-modelo').innerHTML = meus.map((m, i) => `<option value="${i}">${esc(m.name)}</option>`).join('');
-    camposUm(); $('wz-um-fundo').classList.add('aberto');
+    $('um-busca').value = ''; $('um-modelo').innerHTML = '';
+    opcoesUm(); $('wz-um-fundo').classList.add('aberto');
   };
   $('um-enviar').onclick = async () => {
     const m = meus[$('um-modelo').value], p = valores(), b = $('um-enviar');
@@ -795,226 +828,6 @@
   carregarLista();
 })();
 
-// ── CAMPANHAS: listas de envio e disparos ──
-(function () {
-  const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-  let E, modelos = [], instr = {};
-
-  document.querySelector('.admin-box').insertAdjacentHTML('beforeend', `<section id="aba-camp" hidden><div class="cp">
-    <div class="cp-card"><h3>Novo disparo</h3>
-      <p class="cp-passo">Para quem?</p>
-      <div class="cp-chips" id="cp-chips"></div>
-      <label>Lista<select id="cp-lista"></select></label>
-      <p id="cp-contagem" aria-live="polite"></p>
-      <p class="cp-passo">Qual mensagem?</p>
-      <label>Modelo aprovado ou texto livre<select id="cp-modelo"></select></label>
-      <div id="cp-params"></div>
-      <label id="cp-texto-l" hidden>Mensagem (só chega com a janela aberta)<textarea id="cp-texto" rows="6" maxlength="4096" placeholder="Músicas de hoje: cole os links aqui"></textarea></label>
-      <label id="cp-anexo-l" hidden>Imagem ou PDF do modelo<input type="file" id="cp-anexo" accept="image/jpeg,image/png,application/pdf"></label>
-      <p id="cp-previa"></p>
-      <p class="cp-passo">Quando?</p>
-      <div class="cp-chips"><button type="button" class="cp-chip ativo" data-quando="agora">Agora</button><button type="button" class="cp-chip" data-quando="depois">Agendar</button></div>
-      <div id="cp-quando-bloco" hidden><label>Agendar (vazio = enviar agora)<input type="datetime-local" id="cp-quando"></label></div>
-      <details class="cp-mais"><summary>Mais opções</summary>
-        <label>Enviar para<select id="cp-janela">
-        <option value="">Todos da lista</option>
-        <option value="fechada">Só quem está com a janela fechada</option>
-        <option value="aberta">Só quem está com a janela aberta</option>
-      </select></label>
-      </details>
-      <button type="button" class="wa-btn" id="cp-enviar">Enviar agora</button>
-      <button type="button" class="wa-btn sec" id="cp-escala">Escala + repertório</button>
-    </div>
-    <div class="cp-card"><h3>Minhas listas</h3><div id="cp-listas"></div>
-      <button type="button" class="wa-btn sec" data-nova>+ Nova lista</button>
-    </div>
-  </div></section>`);
-  document.head.insertAdjacentHTML('beforeend', `<style>
-    .cp{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start} .cp-larga{grid-column:1/-1}
-    .cp-card{background:#fff;border-radius:14px;padding:18px;min-width:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-    .cp-card h3{margin:0 0 12px!important;text-align:left!important;font-size:17px!important}
-    .cp label{display:block;font-size:12px;font-weight:700;color:#54656f;margin-bottom:12px;text-align:left}
-    .cp input:not([type=checkbox]),.cp select{display:block;width:100%!important;max-width:none!important;box-sizing:border-box;margin:4px 0 0!important;border:1px solid #d1d7db!important;border-radius:10px!important;padding:10px!important;font-size:14px!important;background:#fff}
-    .cp .wa-btn{width:auto!important;margin:8px 8px 0 0!important;padding:10px 16px!important;border-radius:10px;cursor:pointer}
-    .cp-linha{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5;font-size:13.5px;cursor:pointer;text-align:left}
-    .cp-linha button[data-opcoes]{width:auto!important;margin:0 0 0 8px!important;padding:2px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#54656f!important;font-size:20px;cursor:pointer}
-    #cp-previa{white-space:pre-wrap;background:#d9fdd3;border-radius:10px;padding:10px;font-size:13.5px;text-align:left}
-    #cp-previa:empty{display:none}
-    .cp textarea{display:block;width:100%!important;max-width:none!important;box-sizing:border-box;margin:4px 0 0!important;border:1px solid #d1d7db!important;border-radius:10px!important;padding:10px!important;font:14px/1.45 inherit;background:#fff;resize:vertical}
-    #cp-contagem{margin:-6px 0 12px;font-size:12.5px;color:#54656f;text-align:left} #cp-contagem:empty{display:none}
-    .cp-passo{margin:14px 0 8px;font-weight:800;font-size:14px;text-align:left}
-    .cp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-    .cp .cp-chip{width:auto!important;margin:0!important;padding:9px 16px!important;border:1px solid #d1d7db!important;border-radius:20px!important;background:#fff!important;color:#111b21!important;box-shadow:none!important;cursor:pointer}
-    .cp .cp-chip.ativo{background:#d8fdd2!important;border-color:#008069!important;color:#006653!important;font-weight:700}
-    .cp-mais{margin:6px 0 8px;text-align:left;font-size:13px;color:#54656f} .cp-mais summary{cursor:pointer;margin-bottom:10px}
-    @media(max-width:900px){.cp{grid-template-columns:1fr}}
-  </style>`);
-
-  const grupos = () => [...new Set(E.contatos.flatMap(c => c.grupos || []))].sort();
-  const naLista = (g) => E.contatos.filter(c => c.membro_id !== '_listas' && (c.grupos || []).includes(g)).map(c => c.membro_id);
-  const unicos = (l) => [...new Set(l.filter(Boolean))].sort();
-
-  function desenhar() {
-    const antes = $('cp-lista').value;
-    const op = (v, n) => `<option value="${esc(v)}">${esc(n)}</option>`;
-    $('cp-lista').innerHTML = op('', 'Escolha a lista...') +
-      '<optgroup label="Minhas listas">' + grupos().map(g => op('g:' + g, g)).join('') + '</optgroup><optgroup label="Automáticas">' +
-      op('t:', 'Todos os membros') + op('p:', 'Quem não respondeu a disponibilidade') +
-      unicos(E.membros.map(m => m.ministerio)).map(m => op('m:' + m, 'Ministério: ' + m)).join('') +
-      op('v:', 'Vocal') + op('n:', 'Instrumental') + '</optgroup>';
-    $('cp-lista').value = antes;
-    chips();
-    $('cp-listas').innerHTML = grupos().map(g => `<div class="cp-linha" data-g="${esc(g)}"><b>${esc(g)}</b><span>${naLista(g).length} pessoa(s)<button type="button" data-opcoes title="Editar, renomear ou apagar" aria-label="Opções da lista ${esc(g)}">⋮</button></span></div>`).join('') || '<p>Nenhuma lista ainda.</p>';
-  }
-
-  function chips() {
-    $('cp-chips').innerHTML = grupos().map(g => `<button type="button" class="cp-chip ${$('cp-lista').value === 'g:' + g ? 'ativo' : ''}" data-lista-chip="${esc(g)}">${esc(g)} (${naLista(g).length})</button>`).join('');
-  }
-  $('cp-chips').onclick = (e) => {
-    const b = e.target.closest('[data-lista-chip]');
-    if (b) { $('cp-lista').value = 'g:' + b.dataset.listaChip; chips(); contar(); }
-  };
-  document.querySelector('#aba-camp').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-quando]');
-    if (!b) return;
-    const depois = b.dataset.quando === 'depois';
-    document.querySelectorAll('[data-quando]').forEach(x => x.classList.toggle('ativo', x === b));
-    $('cp-quando-bloco').hidden = !depois;
-    if (!depois) $('cp-quando').value = '';
-    $('cp-enviar').textContent = depois ? 'Agendar' : 'Enviar agora';
-  });
-
-  window.wzPessoasDa = async (v) => {
-    if (!E) return null;
-    const ativos = E.membros.map(x => String(x.id));
-    const [t, x] = v.split(/:(.*)/s);
-    if (t === 'g') return naLista(x).map(String).filter(id => ativos.includes(id));
-    if (t === 't') return ativos;
-    if (t === 'm') return E.membros.filter(m => m.ministerio === x).map(m => String(m.id));
-    if (t === 'v' || t === 'n') return E.membros.filter(m => (t === 'v' ? ['canta', 'toca_canta'] : ['toca', 'toca_canta']).includes(instr[m.id])).map(m => String(m.id));
-    const d = await window.wzApi('previa', { filtro: { tipo: 'pendentes', mes_ref: E.mes_ativo } });
-    return d.destinatarios.map(p => String(p.membro_id));
-  };
-
-  window.wzListaSumiu = (nome) => {
-    if (!E) return;
-    E.contatos.forEach(c => c.grupos = (c.grupos || []).filter(g => g !== nome));
-    desenhar();
-  };
-  window.wzListasMudou = async () => { E = await window.wzApi('estado'); desenhar(); };
-
-  const modelo = () => modelos[$('cp-modelo').value];
-  const corpo = () => ((modelo() || {}).components || []).find(c => c.type === 'BODY')?.text || '';
-  const midia = () => ((modelo() || {}).components || []).some(c => c.type === 'HEADER' && c.format !== 'TEXT');
-  const params = () => Object.fromEntries([...$('cp-params').querySelectorAll('input[data-k]')].map(i => [i.dataset.k, i.value]));
-  function previa() {
-    const p = params();
-    $('cp-previa').textContent = corpo().replace(/\{\{\s*(\w+)\s*\}\}/g, (x, k) => p[k] ? p[k].replace('{{nome}}', 'Maria') : x);
-  }
-  const livre = () => $('cp-modelo').value === 'texto';
-  const OPCAO_TEXTO = '<option value="texto">Texto livre (janela aberta)</option>';
-
-  function filtroDaLista() {
-    const [t, v] = $('cp-lista').value.split(/:(.*)/s);
-    if (!t) return null;
-    return t === 'g' ? { tipo: 'grupo', grupo: v } : t === 'm' ? { tipo: 'ministerio', ministerio: v }
-      : t === 'p' ? { tipo: 'pendentes', mes_ref: E.mes_ativo }
-      : { tipo: 'pessoas', ids: E.membros.filter(x => t === 't' || (t === 'v' ? ['canta', 'toca_canta'] : ['toca', 'toca_canta']).includes(instr[x.id])).map(x => String(x.id)) };
-  }
-  let pedido = 0;
-  async function contar() {
-    const filtro = filtroDaLista(), meu = ++pedido;
-    $('cp-contagem').textContent = filtro ? 'Conferindo as janelas...' : '';
-    if (!filtro) return;
-    try {
-      const d = (await window.wzApi('previa', { filtro })).destinatarios;
-      if (meu !== pedido) return; // a lista mudou enquanto consultava
-      const com = d.filter(x => x.tem_telefone && !x.optout), abertas = com.filter(x => x.janela).length;
-      $('cp-contagem').textContent = `Agora: ${abertas} com janela aberta · ${com.length - abertas} fechada` +
-        (d.length > com.length ? ` · ${d.length - com.length} sem telefone ou pediram para parar` : '');
-    } catch (e) { if (meu === pedido) $('cp-contagem').textContent = e.message; }
-  }
-
-  function campos() {
-    $('cp-texto-l').hidden = !livre();
-    if (livre()) $('cp-janela').value = 'aberta';
-    $('cp-janela').disabled = livre();
-    const disp = /^mg_(disponibilidade|pend)/.test(modelo()?.name || '');
-    const chaves = [...new Set([...corpo().matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[1]))];
-    $('cp-params').innerHTML = window.wzCamposModelo(modelo(), corpo(), chaves, k => disp && k === '2' ? 'Data limite' : '', '');
-    $('cp-anexo-l').hidden = !midia(); previa();
-  }
-
-  async function disparar() {
-    const escolhida = $('cp-lista').selectedOptions[0]?.text || 'Disparo';
-    const nome = `${escolhida} - ${new Date().toLocaleDateString('pt-BR')}`, base = filtroDaLista(), m = modelo(), quando = $('cp-quando').value;
-    const texto = $('cp-texto').value.trim(), janela = $('cp-janela').value;
-    if (!base || !(m || livre())) return alert('Escolha a lista e a mensagem.');
-    if (!$('cp-quando-bloco').hidden && !quando) return alert('Escolha a data e a hora do envio.');
-    if (livre() && !texto) return alert('Escreva a mensagem.');
-    if (Object.values(params()).some(x => !x.trim())) return alert('Preencha todos os campos do modelo.');
-    if (midia() && !$('cp-anexo').files[0]) return alert('Este modelo precisa de imagem ou PDF.');
-    const filtro = janela ? { ...base, janela } : base;
-    const b = $('cp-enviar'); b.disabled = true;
-    try {
-      // agendado: a janela será conferida na hora, então conta a lista inteira
-      const d = (await window.wzApi('previa', { filtro: quando ? base : filtro })).destinatarios;
-      const com = d.filter(x => x.tem_telefone && !x.optout).length;
-      if (!com) throw new Error(janela && !quando ? `Ninguém dessa lista está com a janela ${janela} agora.` : 'Ninguém dessa lista tem telefone para receber.');
-      const resumo = quando && janela ? `Na hora do envio, vai somente para quem estiver com a janela ${janela}.` : `Vai para ${com} pessoa(s).`;
-      if (await dlgConfirmar(`${quando ? 'Agendar' : 'Enviar'} "${nome}"?\n${resumo}`)) {
-        const mes = E.mes_ativo ? MESES[+E.mes_ativo.slice(5) - 1] : '';
-        const r = await window.wzApi('criar', livre() ? {
-          tipo: 'personalizada', titulo: nome, modo: 'texto', mensagem: texto, filtro, contexto: {}, anexos: [],
-          agendar_para: quando ? quando + ':00-03:00' : null
-        } : {
-          tipo: /^mg_(disponibilidade|pend)/.test(m.name) ? 'disponibilidade' : m.name.startsWith('mg_escala') ? 'escala_repertorio' : 'personalizada',
-          titulo: nome, modo: 'modelo', filtro,
-          modelo: { nome: m.name, idioma: m.language, componentes: m.components, parametros: params(), sufixo_url: '' },
-          contexto: { mes, mes_ref: E.mes_ativo, link_app: E.app_url || location.origin },
-          anexos: midia() ? [await window.wzSubir($('cp-anexo').files[0])] : [],
-          agendar_para: quando ? quando + ':00-03:00' : null
-        });
-        alert(quando ? 'Disparo agendado.' : r.restam ? `Enviando. Faltam ${r.restam}, o agendador conclui.` : 'Disparo processado. Confira o resultado em Histórico.');
-        $('cp-lista').value = ''; $('cp-texto').value = ''; E = await window.wzApi('estado'); desenhar();
-      }
-    } catch (e) { alert(e.message); }
-    b.disabled = false;
-  }
-
-  window.wzCampanhas = async function () {
-    $('aba-camp').hidden = false;
-    try {
-      E = await window.wzApi('estado'); desenhar();
-      if (!$('cp-modelo').options.length) $('cp-modelo').innerHTML = '<option value="">Escolha...</option>' + OPCAO_TEXTO;
-      contar();
-      const [mods, mb] = await Promise.all([window.wzApi('modelos'), supabase.from('membros').select('id, tipo')]);
-      modelos = mods.modelos.filter(m => !/^(hello_world|sample_)/.test(m.name));
-      instr = Object.fromEntries((mb.data || []).map(x => [x.id, x.tipo]));
-      const antes = $('cp-modelo').value;
-      $('cp-modelo').innerHTML = `<option value="">${modelos.length ? 'Escolha...' : 'Nenhum modelo aprovado ainda'}</option>` + OPCAO_TEXTO + modelos.map((m, i) => `<option value="${i}">${esc(m.name)}</option>`).join('');
-      $('cp-modelo').value = antes; desenhar();
-    } catch (e) { alert(e.message); }
-  };
-  $('cp-modelo').onchange = campos;
-  $('cp-lista').onchange = () => { chips(); contar(); };
-  $('cp-params').oninput = previa;
-  $('cp-enviar').onclick = disparar;
-  $('cp-listas').oncontextmenu = (e) => {
-    const g = e.target.closest('[data-g]');
-    if (g) { e.preventDefault(); window.wzListas.opcoes(g.dataset.g, e.clientX, e.clientY); }
-  };
-  $('cp-escala').onclick = () => { $('btn-nova').click(); $('f-tipo').value = 'escala_repertorio'; $('f-tipo').dispatchEvent(new Event('change')); };
-  $('aba-camp').addEventListener('click', (e) => {
-    const g = e.target.closest('[data-g]'), c = e.target.closest('[data-c]');
-    if (g && e.target.closest('[data-opcoes]')) { const r = e.target.getBoundingClientRect(); window.wzListas.opcoes(g.dataset.g, r.right - 200, r.bottom + 4); }
-    else if (g) window.wzListas.editar(g.dataset.g);
-    else if (e.target.closest('[data-nova]')) window.wzListas.editar(null);
-    else if (c) { window.wzIr('com'); setTimeout(() => document.querySelector(`#lista [data-id="${c.dataset.c}"]`)?.click(), 800); }
-  });
-})();
 // Modelos da Meta: lista e editor com prévia (enviados para aprovação da Meta)
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -1025,7 +838,7 @@
   const pilula = (s) => `<span class="md-pilula ${situacao(s)[1]}">${esc(situacao(s)[0])}</span>`;
   let modelos = [];
 
-  document.querySelector('#aba-camp .cp').insertAdjacentHTML('beforeend', `<div class="cp-card md">
+  document.querySelector('.admin-box').insertAdjacentHTML('beforeend', `<section id="aba-modelos" hidden><div class="cp-card md">
     <div id="md-v-lista">
       <div class="md-barra">
         <input type="search" id="md-busca" placeholder="Pesquisar modelos">
@@ -1063,7 +876,7 @@
         </div>
         <aside class="md-lado"><h4>Prévia do modelo</h4><div id="md-previa"></div></aside>
       </div>
-    </div></div>`);
+    </div></div></section>`);
 
   // balão como o do WhatsApp
   const marcacao = (t) => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>').replace(/~([^~\n]+)~/g, '<s>$1</s>');
@@ -1213,132 +1026,6 @@
       #aba-modelos input,#aba-modelos select,#aba-modelos textarea{font-size:16px!important}
     }
   </style>`);
-})();
-
-// Campanhas em passos: lista → mensagem (o disparo leva o nome da lista)
-(function () {
-  const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const tela = document.querySelector('#aba-camp .cp');
-  const form = $('cp-lista').closest('.cp-card');
-  const listasCard = $('cp-listas').closest('.cp-card');
-  const modelosCard = $('md-criar').closest('.cp-card');
-  listasCard.hidden = true;
-  // os modelos têm tela própria, aberta pela barra lateral
-  const abaModelos = document.createElement('section');
-  abaModelos.id = 'aba-modelos'; abaModelos.hidden = true;
-  abaModelos.innerHTML = '<div></div>';
-  abaModelos.firstChild.append(modelosCard);
-  $('aba-camp').after(abaModelos);
-  tela.classList.add('cp-um');
-
-  const passo = (n) => { const d = document.createElement('div'); d.className = 'cp-tela'; d.dataset.p = n; return d; };
-  const p2 = passo(2), p3 = passo(3);
-  p2.innerHTML = '<div class="cp-topo"><b>Escolha a lista</b></div><button type="button" class="cp-row" data-criar><span class="cp-bola">+</span>Criar lista</button><div id="cp-rows"></div>';
-  p3.innerHTML = '<div class="cp-topo"><button type="button" data-ir-passo="2" aria-label="Voltar">‹</button><div><b>Mensagem</b><small id="cp-t-lista"></small></div></div>';
-
-  $('cp-escala').hidden = true;
-  [$('cp-contagem'), $('cp-modelo').closest('label'), $('cp-params'), $('cp-texto').closest('label'), $('cp-anexo').closest('label'), $('cp-previa'),
-    form.querySelector('[data-quando]').parentNode, $('cp-quando-bloco'), form.querySelector('.cp-mais'), $('cp-enviar')].forEach(el => p3.append(el));
-  $('cp-lista').closest('label').hidden = $('cp-chips').hidden = true;
-  form.querySelectorAll(':scope > h3, :scope > .cp-passo').forEach(el => el.hidden = true);
-  form.append(p2, p3);
-
-  const mobile = matchMedia('(max-width:900px)');
-  let atualP = 2;
-  form.insertAdjacentHTML('afterbegin', '<div id="cp-prog"><div id="cp-barra"><span></span></div><ol><li>1. Lista</li><li>2. Mensagem e envio</li></ol></div>');
-  form.classList.add('cp-passos');
-  const ICO = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const PESSOAS = ICO('M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.8a3.2 3.2 0 0 1 0 6.1');
-  const LAPIS = ICO('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4');
-  const LIXO = ICO('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5');
-  const CERTO = ICO('M5 12.5l4.5 4.5L19 7.5');
-  function linhas() {
-    const opcoes = [...$('cp-lista').options].filter(o => o.value);
-    const acao = (atributos, rotulo, icone, classe) => `<button type="button" class="cp-acao ${classe || ''}" ${atributos} title="${rotulo}" aria-label="${rotulo}">${icone}</button>`;
-    const bloco = (titulo, itens) => itens.length ? `<h4 class="cp-grupo">${titulo}</h4><div class="cp-caixa">` + itens.map(o => {
-      const g = o.value.startsWith('g:') ? o.value.slice(2) : null;
-      return `<div class="cp-lin ${o.selected ? 'ativo' : ''}"><button type="button" class="cp-row" data-v="${esc(o.value)}"><span class="cp-bola">${o.selected ? CERTO : PESSOAS}</span><span class="cp-nomes"><b>${esc(o.text)}</b><small data-qtd="${esc(o.value)}">contando...</small></span></button><div class="cp-acoes">` +
-        (g === null ? acao(`data-copiar="${esc(o.value)}" data-nome="${esc(o.text)}"`, 'Editar', LAPIS)
-          : acao(`data-editar="${esc(g)}"`, 'Editar', LAPIS) + acao(`data-excluir="${esc(g)}"`, 'Excluir', LIXO, 'excluir')) + '</div></div>';
-    }).join('') + '</div>' : '';
-    $('cp-rows').innerHTML = bloco('Minhas listas', opcoes.filter(o => o.value.startsWith('g:'))) +
-      bloco('Listas automáticas', opcoes.filter(o => !o.value.startsWith('g:')));
-    $('cp-rows').querySelectorAll('[data-qtd]').forEach(async el => {
-      try {
-        const ids = await window.wzPessoasDa(el.dataset.qtd);
-        el.textContent = ids ? `${ids.length} ${ids.length === 1 ? 'pessoa' : 'pessoas'}` : '';
-      } catch (e) { el.textContent = ''; }
-    });
-  }
-  // no computador os três passos ficam lado a lado; no celular, um por vez
-  function atualizar() {
-    const temLista = !!$('cp-lista').value;
-    [p2, p3].forEach((p, i) => {
-      p.hidden = mobile.matches && i + 2 !== atualP;
-      p.classList.toggle('travado', !mobile.matches && p === p3 && !temLista);
-      p.inert = p.classList.contains('travado');
-    });
-    const feitos = temLista ? 1 : 0;
-    $('cp-barra').firstChild.style.width = ((feitos + (feitos ? 0.5 : 0.15)) / 2 * 100) + '%';
-    $('cp-prog').querySelectorAll('li').forEach((li, i) => li.className = i < feitos ? 'feito' : i === feitos ? 'agora' : '');
-    $('cp-t-lista').textContent = $('cp-lista').value ? $('cp-lista').selectedOptions[0].text : '';
-  }
-  function ir(n) { atualP = n; if (n === 2) linhas(); atualizar(); }
-  mobile.addEventListener('change', atualizar);
-  form.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.irPasso) {
-      ir(+b.dataset.irPasso);
-    } else if (b.hasAttribute('data-criar')) window.wzListas.editar(null);
-    else if (b.hasAttribute('data-editar')) window.wzListas.editar(b.dataset.editar);
-    else if (b.hasAttribute('data-copiar')) window.wzPessoasDa(b.dataset.copiar).then(ids =>
-      window.wzListas.editar(null, { nome: (b.dataset.nome.replace(/^Ministério: /, '') + ' (minha)').slice(0, 40), ids: ids || [] })).catch(e => alert(e.message));
-    else if (b.hasAttribute('data-excluir')) window.wzListas.apagar(b.dataset.excluir);
-    else if (b.dataset.v) { $('cp-lista').value = b.dataset.v; $('cp-lista').dispatchEvent(new Event('change')); linhas(); ir(3); }
-  });
-  // a lista foi redesenhada: atualiza as linhas; depois de enviar, volta ao começo
-  new MutationObserver(() => setTimeout(() => { linhas(); if (!$('cp-lista').value) atualP = 2; atualizar(); })).observe($('cp-lista'), { childList: true });
-
-  document.head.insertAdjacentHTML('beforeend', `<style>
-    .cp.cp-um{grid-template-columns:minmax(0,560px);justify-content:center}
-    .cp-tela[hidden]{display:none}
-    #cp-barra{height:8px;border-radius:4px;background:#e4e6eb;overflow:hidden} #cp-barra span{display:block;height:100%;background:#008069;transition:width .3s}
-    #cp-prog ol{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;list-style:none;margin:8px 0 14px;padding:0;font-weight:700;font-size:13px;color:#8696a0;text-align:left}
-    #cp-prog li.feito,#cp-prog li.agora{color:#008069} #cp-prog li.feito::after{content:" ✓"}
-    #cp-rows{max-height:55vh;overflow-y:auto}
-    .cp-dica{margin:10px 0;color:#667781;font-size:14px;text-align:left}
-    .cp-grupo{margin:18px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8696a0;text-align:left}
-    .cp-caixa{border:1px solid #e9edef;border-radius:14px;overflow:hidden;background:#fff}
-    .cp-lin{display:flex;align-items:center;padding-right:8px}
-    .cp-lin+.cp-lin{border-top:1px solid #f0f2f5}
-    .cp-lin:hover{background:#f7f9fa} .cp-lin.ativo{background:#e7f6f1}
-    .cp .cp-lin .cp-row{flex:1;min-width:0;width:auto!important;border:0!important;padding:10px 12px!important;gap:12px;background:none!important}
-    .cp-nomes{min-width:0} .cp-row b{display:block;font-size:15px;line-height:1.3} .cp-row small{display:block;font-size:13px;color:#667781;font-weight:500}
-    .cp-lin .cp-bola{flex:0 0 40px;height:40px} .cp-lin.ativo .cp-bola{background:#008069;color:#fff}
-    .cp-bola svg,.cp-acao svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .cp-acoes{display:flex;gap:2px;flex-shrink:0}
-    .cp .cp-acoes .cp-acao{display:flex;align-items:center;justify-content:center;width:40px!important;height:40px;min-height:0;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;box-shadow:none!important;color:#8696a0!important;cursor:pointer}
-    .cp .cp-acoes .cp-acao:hover{background:#eef1f3!important;color:#008069!important}
-    .cp .cp-acoes .cp-acao.excluir:hover{background:#fdeeee!important;color:#b42318!important}
-    @media(min-width:901px){
-      .cp.cp-um{grid-template-columns:minmax(0,1fr)}
-      .cp .cp-card.cp-passos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;background:none;box-shadow:none;padding:0}
-      #cp-prog{grid-column:1/-1}
-      .cp-passos .cp-tela{background:#fff;border-radius:14px;padding:18px;min-height:62vh;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:opacity .2s}
-      .cp-tela.travado{opacity:.45}
-      .cp-passos [data-ir-passo]{display:none!important}
-    }
-    .cp-topo{display:flex;align-items:center;gap:10px;margin-bottom:12px;text-align:left} .cp-topo small{display:block;color:#667781}
-    .cp .cp-topo button{width:auto!important;margin:0!important;padding:0 8px!important;border:0!important;background:none!important;box-shadow:none!important;color:#111b21!important;font-size:30px;line-height:1;cursor:pointer}
-    .cp .cp-row{display:flex;align-items:center;gap:14px;width:100%!important;margin:0!important;padding:10px 4px!important;border:0!important;border-bottom:1px solid #f0f2f5!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#111b21!important;font-size:16px;text-align:left;cursor:pointer}
-    .cp .cp-row.ativo{background:#f0f2f5!important}
-    .cp-bola{flex:0 0 46px;height:46px;border-radius:50%;background:#d1f4ec;color:#008069;display:flex;align-items:center;justify-content:center;font-size:22px}
-    .cp-links{display:flex;justify-content:center;gap:18px;margin:16px 0 0}
-    .cp .cp-links button{margin:0!important;padding:4px!important;border:0!important;background:none!important;box-shadow:none!important;color:#008069!important;font-weight:700;cursor:pointer;width:auto!important}
-  </style>`);
-  ir(1);
 })();
 
 // Celular: interface de app de mensagens (abas embaixo e conversa em tela cheia)

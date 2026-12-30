@@ -1768,6 +1768,10 @@ async function enviarPushTodos(titulo, corpo, membroIds) {
       .in('membro_id', membroIds);
     body.apenas_tokens = (tokens || []).map(t => t.id);
     if (body.apenas_tokens.length === 0) return { enviados: 0, falhas: 0 };
+  } else {
+    // aviso geral não vai para o app do WhatsApp
+    const { data: todos } = await supabase.from('push_tokens').select('*');
+    if (todos && todos.some(t => t.app === 'whatsapp')) body.apenas_tokens = todos.filter(t => t.app !== 'whatsapp').map(t => t.id);
   }
 
   const res = await fetch(

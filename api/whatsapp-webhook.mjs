@@ -80,12 +80,12 @@ const pergunta = (t) => {
   return null;
 };
 
-// notificação no aparelho dos administradores (mesmo envio de avisos que o app já usa)
+// notificação dos administradores, só nos aparelhos que ativaram no app do WhatsApp
 async function avisarAdmins(titulo, corpo) {
   try {
     const admins = await W.db('usuarios?select=id&papel=eq.admin');
     if (!admins.length) return;
-    const aparelhos = await W.db(`push_tokens?select=id&usuario_id=in.(${admins.map(a => a.id).join(',')})`);
+    const aparelhos = await W.db(`push_tokens?select=id&app=eq.whatsapp&usuario_id=in.(${admins.map(a => a.id).join(',')})`);
     if (!aparelhos.length) return;
     const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const r = await fetch(`${W.SUPABASE_URL}/functions/v1/send-push`, {
@@ -215,7 +215,12 @@ async function interpretar(m, conteudo) {
     return auto(`Informe suas datas pelo aplicativo: ${W.APP_URL.replace(/\/$/, '')}/identificacao.html`);
   }
 
-  const assunto = fora ? null : pergunta(t);
+  // conversa aberta: o Nicó lê o contexto antes de responder (false = segue como antes)
+  const conversar = async (disparo) => ativo && !fora && A.liberado(m.from)
+    ? A.conversar({ m, conteudo, meus, porAudio, disparo, avisar: avisarAdmins }) : false;
+
+  const escrita = (m.type === 'text' || porAudio) && ativo && A.liberado(m.from) && !!process.env.ANTHROPIC_API_KEY;
+  const assunto = fora || escrita ? null : pergunta(t);
   if (assunto) {
     const base = W.APP_URL.replace(/\/$/, '');
     return auto(assunto === 'escala' ? `Veja a escala aqui: ${base}/escala.html` : `Veja os repertórios aqui: ${base}/repertorios.html`);
@@ -231,12 +236,12 @@ async function interpretar(m, conteudo) {
     dest = await W.db(`whatsapp_destinatarios?select=*,com:whatsapp_comunicacoes(*)&membro_id=in.(${lista})&enviado_em=gte.${desde}&order=enviado_em.desc&limit=1`);
   }
   const d = dest[0];
-  if (!d || !d.com) return fora ? orientar() : undefined;
+  if (!d || !d.com) return fora ? orientar() : conversar();
   const com = d.com;
   const doCoral = !!(com.contexto && com.contexto.coral);
   if (fora && !doCoral) return orientar();
   // recado depois de já ter respondido não apaga a resposta do coral
-  if (doCoral && ['Tem disponibilidade', 'Não pode'].includes(d.resposta)) return fora ? orientar() : undefined;
+  if (doCoral && ['Tem disponibilidade', 'Não pode'].includes(d.resposta)) return fora ? orientar() : conversar(d);
   const app = (com.contexto && com.contexto.link_app) || W.APP_URL;
   const anotar = async (r) => {
     await W.db(`whatsapp_destinatarios?id=eq.${d.id}`,
@@ -244,6 +249,9 @@ async function interpretar(m, conteudo) {
     // avisa só sobre disparos recentes, no máximo uma vez a cada 10 min por pessoa
     if ((com.contexto && com.contexto.chat) || Date.now() - new Date(d.enviado_em) > 48 * 3600 * 1000 ||
       (d.respondido_em && Date.now() - new Date(d.respondido_em) < 10 * 60000)) return;
+    // com o Nicó conversando, confirmação não notifica: ele avisa só quando há um pedido
+    if (process.env.ANTHROPIC_API_KEY && ativo && !fora && A.liberado(m.from) &&
+      (m.type === 'text' || porAudio || /^(confirmado|ver datas)$/.test(t))) return;
     await avisarAdmins('Resposta a um disparo', `${d.nome || 'Alguém'}: ${conteudo.slice(0, 90)}`);
   };
 
@@ -269,17 +277,22 @@ async function interpretar(m, conteudo) {
       await anotar(marca);
       return falar('OK');
     }
-    if (!evento) return anotar(conteudo); // escala e outros: só guarda a resposta
     await anotar(conteudo);
+    if (await conversar(d)) return;
+    if (!evento) return; // escala e outros: só guarda a resposta
     return auto('Recebemos sua mensagem. Para confirmar, responda TENHO DISPONIBILIDADE ou NÃO POSSO.');
   }
 
   const link = `${app.replace(/\/$/, '')}/identificacao.html`;
-  if (meus.length > 1) return auto(`Há mais de uma pessoa com este número. Informe a disponibilidade pelo aplicativo: ${link}`);
+  if (meus.length > 1) {
+    if (await conversar(d)) return;
+    return auto(`Há mais de uma pessoa com este número. Informe a disponibilidade pelo aplicativo: ${link}`);
+  }
 
   const [cfg] = await W.db('configuracoes?select=respostas_ativas&id=eq.2');
   const mesRef = com.contexto && com.contexto.mes_ref;
   if ((cfg && cfg.respostas_ativas === false) || !mesRef || mesRef !== await W.mesAtivo()) {
+    if (await conversar(d)) return;
     return auto('O período de envio desta disponibilidade está encerrado. Fale com a coordenação.');
   }
   const [mb] = await W.db(`membros?select=nome,ministerio,tipo,instrumento&id=eq.${encodeURIComponent(d.membro_id)}`);
@@ -297,7 +310,7 @@ async function interpretar(m, conteudo) {
   if (ja.length) {
     await anotar(conteudo);
     // "ok", "obrigado" etc. não precisam de resposta
-    if (!tudo && !nada && !A.JA_RESPONDI.test(t)) return;
+    if (!tudo && !nada && !A.JA_RESPONDI.test(t)) return conversar(d);
     return auto(`Sua disponibilidade deste mês já está registrada. Obrigado! Para alterar, use o aplicativo: ${link}`);
   }
   if (A.JA_RESPONDI.test(t)) {
@@ -306,6 +319,7 @@ async function interpretar(m, conteudo) {
   }
   if (!tudo && !nada) {
     await anotar(conteudo);
+    if (await conversar(d)) return;
     const dica = musica ? 'Se pode em TODAS as datas, responda: TENHO DISPONIBILIDADE.' : 'Se não pode em nenhuma data, responda: NÃO POSSO.';
     return auto(`Para marcar as datas certas, use o aplicativo: ${link}\n\n${dica}`);
   }

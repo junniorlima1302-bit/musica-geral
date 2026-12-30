@@ -42,11 +42,11 @@ module.exports = async (req, res) => {
 
     // Aparelhos registrados de cada responsável
     const rp = await fetch(
-      `${SUPABASE_URL}/rest/v1/push_tokens?select=id,usuario_id&usuario_id=in.(${ids.join(',')})`,
+      `${SUPABASE_URL}/rest/v1/push_tokens?select=*&usuario_id=in.(${ids.join(',')})`,
       { headers: cabs }
     );
     if (!rp.ok) return enviar(502, { erro: 'falha ao ler aparelhos', status: rp.status });
-    const tokens = await rp.json();
+    const tokens = (await rp.json()).filter(t => t.app !== 'whatsapp'); // avisos gerais não vão para o app do WhatsApp
 
     const resultados = [];
     for (const uid of ids) {

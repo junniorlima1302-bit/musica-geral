@@ -175,7 +175,7 @@
     $('wz-lista').innerHTML = conversas.filter(c => norm(c.nome).includes(t)).map(c => `
       <div class="wz-item ${c.membro_id === atual ? 'ativo' : ''}" data-id="${esc(c.membro_id)}">
         <span class="wz-foto">${esc(iniciais(c.nome))}</span>
-        <span class="wz-resumo"><b>${esc(c.nome)}</b><small>${respondeu(c) ? '<span class="wz-resp">Respondeu ao disparo</span> ' : ''}${c.minha ? (c.status ? tiques(c.status) + ' ' : 'Você: ') : ''}${c.ultima === '[audio]' ? '🎤 Áudio' : zap(c.ultima).replace(/<[^>]+>/g, '')}</small></span>
+        <span class="wz-resumo"><b>${esc(c.nome)}</b><small>${respondeu(c) ? `<span class="wz-resp">${c.pediu ? 'Precisa de você' : 'Respondeu ao disparo'}</span> ` : ''}${c.minha ? (c.status ? tiques(c.status) + ' ' : 'Você: ') : ''}${c.ultima === '[audio]' ? '🎤 Áudio' : zap(c.ultima).replace(/<[^>]+>/g, '')}</small></span>
         <span class="wz-hora">${c.quando ? (dia(c.quando) === dia(Date.now()) ? hora(c.quando) : fmt(c.quando, { day: '2-digit', month: '2-digit' })) : ''}</span>
       </div>`).join('') || '<div class="wz-centro">Nenhum contato com telefone.</div>';
   }

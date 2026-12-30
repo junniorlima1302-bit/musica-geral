@@ -124,6 +124,36 @@ async function recebida(m) {
 const BOAS_VINDAS = 'Oi! Aqui é o Nicó, do Música Geral Fortaleza. Ainda não encontrei seu número no nosso cadastro. ' +
   'Me diga seu nome, que a coordenação vai ver sua mensagem.';
 
+const ESPERE = 'Já chamei a coordenação, tá? Aguarde um pouquinho que alguém vai te responder. 🙏';
+const ESPERE_MIN = 10;   // intervalo mínimo entre um "aguarde" e outro
+// agradecimento, "ok" ou só emoji não é insistência
+const SEM_PEDIDO = /^(|sticker|ok|okay|certo|ta|ta bom|ta certo|blz|beleza|valeu|amem|aguardo|vou aguardar|(ok |ta bom )?(muito )?obrigad[oa])$/;
+
+// a pessoa insistiu depois que o Nicó chamou a coordenação: pede para aguardar
+async function pedirParaEsperar(tel, enviar) {
+  const fone = encodeURIComponent(tel);
+  const [chamado] = await W.db(`whatsapp_logs?select=criado_em&telefone=eq.${fone}&intencao=eq.COORDENACAO&order=criado_em.desc&limit=1`);
+  if (!chamado) return;   // desligado pelo botão, sem chamado: silêncio
+  const desde = encodeURIComponent(chamado.criado_em);
+  const [depois, disparos] = await Promise.all([
+    W.db(`whatsapp_mensagens?select=texto,criado_em&telefone=eq.${fone}&criado_em=gt.${desde}&order=criado_em.desc&limit=50`),
+    W.db(`whatsapp_destinatarios?select=id&telefone=eq.${fone}&enviado_em=gt.${desde}&limit=1`)
+  ]);
+  // a equipe já escreveu para a pessoa: o Nicó não se mete
+  if (disparos.length || depois.some(x => x.texto !== ESPERE)) return;
+  if (depois.some(x => Date.now() - new Date(x.criado_em) < ESPERE_MIN * 60000)) return;
+  await enviar(ESPERE);
+}
+
+async function avisarEspera(tel, id, conteudo) {
+  let nome = `+${tel}`;
+  if (!id.includes(':')) {
+    const [mb] = await W.db(`membros?select=nome&id=eq.${encodeURIComponent(id)}`);
+    if (mb) nome = mb.nome;
+  }
+  await avisarAdmins(`${nome} mandou mensagem`, String(conteudo).slice(0, 140));
+}
+
 const PROCURE = 'Oi! Aqui é o Nicó. Sobre esse assunto, procure a coordenação, por favor.';
 
 // número sem cadastro: aparece nas Conversas, avisa a coordenação e responde no máximo 1x a cada 7 dias
@@ -135,10 +165,7 @@ async function desconhecido(m, conteudo) {
   const parou = t === 'parar' || t === 'sair';
   await W.db('whatsapp_contatos?on_conflict=membro_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
     body: { membro_id: id, telefone: m.from, ultima_msg_em: new Date().toISOString(), optout: parou || (t !== 'voltar' && !!(antes && antes.optout)) } });
-  // um aviso a cada 10 min por número
-  if (!antes || !antes.ultima_msg_em || Date.now() - new Date(antes.ultima_msg_em) > 10 * 60000) {
-    await avisarAdmins('Número não cadastrado', `+${m.from}: ${conteudo.slice(0, 90)}`);
-  }
+  await avisarAdmins('Número não cadastrado', `+${m.from}: ${conteudo.slice(0, 90)}`);
   if (parou || (antes && antes.optout && t !== 'voltar')) return;
   const desde = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const enviadas = await W.db(`whatsapp_mensagens?select=texto&telefone=eq.${encodeURIComponent(m.from)}&criado_em=gte.${desde}`);
@@ -188,6 +215,11 @@ async function interpretar(m, conteudo) {
     return enviar('Certo, você não receberá mais mensagens. Para voltar, responda VOLTAR.');
   }
   if (t === 'voltar') { await patch({ optout: false }); return enviar('Pronto, você voltará a receber as mensagens.'); }
+  // desligado: toda mensagem notifica a coordenação; insistência por escrito ou áudio recebe o "aguarde"
+  if (!ativo) {
+    await avisarEspera(m.from, meus[0], conteudo);
+    if (!responde && !SEM_PEDIDO.test(t)) await pedirParaEsperar(m.from, enviar);
+  }
   // áudio que não deu para transcrever nunca é gravado como resposta ou motivo
   if (semTexto) {
     if (fora) return orientar();
@@ -211,7 +243,7 @@ async function interpretar(m, conteudo) {
   }
 
   // consultas e disponibilidade pela conversa (ligado pela variável ASSISTENTE_NUMEROS)
-  if (!fora && responde && await A.atender({ m, conteudo, meus, porAudio, pausado: !ativo })) return;
+  if (!fora && responde && await A.atender({ m, conteudo, meus, porAudio, pausado: !ativo, avisar: avisarAdmins })) return;
 
   // o pedido do link é respondido sempre, mesmo sem disparo recente
   if (!fora && (t === 'enviar disponibilidade' || t === 'enviar datas' || t === 'informar datas' || t === 'atualizar datas' || t === 'responder' || t === 'ver datas')) {
@@ -250,7 +282,7 @@ async function interpretar(m, conteudo) {
     await W.db(`whatsapp_destinatarios?id=eq.${d.id}`,
       { method: 'PATCH', body: { resposta: r.slice(0, 500), respondido_em: new Date().toISOString() } });
     // avisa só sobre disparos recentes, no máximo uma vez a cada 10 min por pessoa
-    if ((com.contexto && com.contexto.chat) || Date.now() - new Date(d.enviado_em) > 48 * 3600 * 1000 ||
+    if (!ativo || (com.contexto && com.contexto.chat) || Date.now() - new Date(d.enviado_em) > 48 * 3600 * 1000 ||
       (d.respondido_em && Date.now() - new Date(d.respondido_em) < 10 * 60000)) return;
     // com o Nicó conversando, confirmação não notifica: ele avisa só quando há um pedido
     if (process.env.ANTHROPIC_API_KEY && ativo && !fora && A.liberado(m.from) &&

@@ -38,6 +38,14 @@ async function nicoDesligado(ids) {
   } catch (e) { console.error('nicó:', e.message); return false; }
 }
 
+// desliga sozinho quando o Nicó passa a conversa para a coordenação (mesma chave do botão na tela)
+async function desligarNico(ids) {
+  try {
+    const lista = ids.map(encodeURIComponent).join(',');
+    await db(`whatsapp_contatos?membro_id=in.(${lista})`, { method: 'PATCH', body: { nico_off: true }, prefer: 'return=minimal' });
+  } catch (e) { console.error('nicó:', e.message); }
+}
+
 /* ---------- Telefones ---------- */
 function normalizarTelefone(v) {
   let d = String(v || '').replace(/\D/g, '').replace(/^0+/, '');
@@ -297,6 +305,6 @@ function responder(res, status, obj) {
 }
 
 module.exports = {
-  SUPABASE_URL, APP_URL, nicoDesligado, db, dbTudo, graph, enviarMensagem, texto, preencher, variaveisDe, montarModelo,
+  SUPABASE_URL, APP_URL, nicoDesligado, desligarNico, db, dbTudo, graph, enviarMensagem, texto, preencher, variaveisDe, montarModelo,
   normalizarTelefone, chaveTelefone, mesAtivo, pendentesDoMes, resolverDestinatarios, processar, responder, janelaAberta
 };

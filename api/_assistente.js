@@ -263,11 +263,14 @@ async function conversar({ m, conteudo, meus, porAudio, disparo, avisar }) {
       return false;
     }
     const resposta = String(r.resposta || '').trim().slice(0, 900);
+    // outra mensagem da mesma pessoa pode ter desligado o Nicó enquanto a IA pensava
+    if (await W.nicoDesligado(meus)) { intencao = 'RECADO'; await registrar(); return true; }
 
     if (r.acao === 'coordenacao') {
       intencao = 'COORDENACAO';
       // já pediu para aguardar nas últimas 2h: só avisa a equipe, sem responder de novo
       if (!(await jaOrientou(m.from))) await dizer(ctx, resposta || 'Não consegui localizar isso por aqui. Vou chamar alguém da coordenação, aguarde um pouquinho. 🙏');
+      await passarParaCoordenacao(m.from, meus);
       await avisar(`${mb ? mb.nome : '+' + m.from} precisa de você`, String(r.pedido || conteudo).slice(0, 140));
     } else if (r.acao === 'responder') {
       if (!resposta) { await registrar(); return false; }
@@ -690,6 +693,12 @@ async function disparoDeDatas(m, meus) {
 // por escrito: pede para ver/enviar as datas, ou já diz quando pode
 const FALA_DE_DATAS = /^(quero )?(ver|mostrar?|mandar?|enviar?|informar?|responder) (as |minhas )?datas$|\b(posso|pode)\b.*\d/;
 
+// chamou a coordenação: o Nicó sai da conversa e esquece o envio pela metade
+async function passarParaCoordenacao(tel, meus) {
+  await W.desligarNico(meus);
+  await apagarSessao(tel).catch(e => console.error('sessão:', e.message));
+}
+
 /* ---------- entrada ---------- */
 const BOTOES = { mg_disp: 'DISPONIBILIDADE', mg_alterar: 'ALTERAR', mg_agenda: 'AGENDA', mg_escala: 'ESCALA' };
 // respostas curtas a um disparo: seguem o tratamento que já existia no webhook
@@ -777,6 +786,7 @@ async function atender({ m, conteudo, meus, porAudio, pausado }) {
       if ((i.intencao === 'COORDENACAO' && await temDisparo(meus)) || await jaOrientou(m.from)) { intencao = 'RECADO'; await registrar(); return false; }
       intencao = 'COORDENACAO';
       await dizer(ctx, 'Esse assunto eu não consigo resolver. Procure alguém da *coordenação* ou do *núcleo* e mande mensagem no privado. 🙏');
+      await passarParaCoordenacao(m.from, meus);
       await registrar(); return true;
     }
 

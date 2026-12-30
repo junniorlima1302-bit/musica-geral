@@ -392,6 +392,9 @@ const ACOES = {
     // separa uma vez por pessoa e por telefone, em vez de percorrer tudo a cada conversa
     const agrupar = (lista, chave) => lista.reduce((m, x) => { const k = chave(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); return m; }, new Map());
     const comPorId = new Map(coms.map(c => [c.id, c]));
+    // pedidos que o Nicó passou para a coordenação nos últimos 7 dias
+    const pedidos = await W.db(`whatsapp_logs?select=telefone,criado_em&intencao=eq.COORDENACAO&criado_em=gte.${new Date(Date.now() - 7 * 86400000).toISOString()}&order=criado_em.asc&limit=500`).catch(() => []);
+    const pediuEm = new Map(pedidos.map(p => [W.chaveTelefone(p.telefone), p.criado_em]));
     linhas.forEach(d => { d.com = comPorId.get(d.comunicacao_id); });
     const porMembro = agrupar(linhas, d => d.membro_id);
     const recebidasDe = agrupar(recebidas, r => W.chaveTelefone(r.telefone));
@@ -409,7 +412,8 @@ const ACOES = {
       // resposta a um disparo (até 48h depois dele); conversa comum e com o assistente não sinaliza
       const aviso = enviadas.filter(d => d.respondido_em && !(d.com && d.com.contexto && d.com.contexto.chat) &&
         new Date(d.respondido_em) - new Date(d.enviado_em) < 48 * 3600 * 1000).map(d => d.respondido_em).sort().pop() || null;
-      return { aviso, membro_id: c.membro_id, nome: m.nome, ultima: u ? u.texto.slice(0, 90) : '', quando: u ? u.quando : null, minha: u ? u.minha : false, status: (u && u.status) || '', listas: c.grupos || [] };
+      const pedido = pediuEm.get(chave), pediu = !!pedido && (!aviso || new Date(pedido) >= new Date(aviso) - 60000);
+      return { aviso: pediu ? pedido : aviso, pediu, membro_id: c.membro_id, nome: m.nome, ultima: u ? u.texto.slice(0, 90) : '', quando: u ? u.quando : null, minha: u ? u.minha : false, status: (u && u.status) || '', listas: c.grupos || [] };
     }).filter(Boolean).sort((a, b) => new Date(b.quando || 0) - new Date(a.quando || 0) || a.nome.localeCompare(b.nome));
     const porId = new Map(contatos.map(c => [c.membro_id, c]));
     return {

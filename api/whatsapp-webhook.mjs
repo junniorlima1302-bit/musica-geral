@@ -165,11 +165,14 @@ async function interpretar(m, conteudo) {
   }
   const t = simples(conteudo);
   const patch = (body) => W.db(`whatsapp_contatos?membro_id=in.(${lista})`, { method: 'PATCH', body });
-  const falar = (msg) => W.enviarMensagem(m.from, W.texto(msg))
+  const enviar = (msg) => W.enviarMensagem(m.from, W.texto(msg))
     .then(id => W.db('whatsapp_mensagens', { method: 'POST', prefer: 'return=minimal', body: { wa_message_id: id, telefone: m.from, texto: msg } }))
     .catch(e => console.error('resposta:', e.message));
-  // Nicó desligado nesta conversa: respostas automáticas só para quem tocou num botão
+  // Nicó desligado nesta conversa: silêncio. Só responde a quem toca num botão (e ao envio de datas que o botão abrir)
   const ativo = !(await W.nicoDesligado(meus));
+  const toque = m.type === 'button' || m.type === 'interactive';
+  const responde = ativo || toque || await A.emColeta(m.from);
+  const falar = (msg) => responde ? enviar(msg) : undefined;
   const auto = (msg) => ativo || m.type === 'button' ? falar(msg) : undefined;
 
   // quem é só do coral e escreve fora de uma consulta: orienta, no máximo 1x por dia
@@ -182,9 +185,9 @@ async function interpretar(m, conteudo) {
   await patch({ ultima_msg_em: new Date().toISOString() });
   if (t === 'parar' || t === 'sair') {
     await patch({ optout: true });
-    return falar('Certo, você não receberá mais mensagens. Para voltar, responda VOLTAR.');
+    return enviar('Certo, você não receberá mais mensagens. Para voltar, responda VOLTAR.');
   }
-  if (t === 'voltar') { await patch({ optout: false }); return falar('Pronto, você voltará a receber as mensagens.'); }
+  if (t === 'voltar') { await patch({ optout: false }); return enviar('Pronto, você voltará a receber as mensagens.'); }
   // áudio que não deu para transcrever nunca é gravado como resposta ou motivo
   if (semTexto) {
     if (fora) return orientar();
@@ -208,7 +211,7 @@ async function interpretar(m, conteudo) {
   }
 
   // consultas e disponibilidade pela conversa (ligado pela variável ASSISTENTE_NUMEROS)
-  if (!fora && await A.atender({ m, conteudo, meus, porAudio, pausado: !ativo })) return;
+  if (!fora && responde && await A.atender({ m, conteudo, meus, porAudio, pausado: !ativo })) return;
 
   // o pedido do link é respondido sempre, mesmo sem disparo recente
   if (!fora && (t === 'enviar disponibilidade' || t === 'enviar datas' || t === 'informar datas' || t === 'atualizar datas' || t === 'responder' || t === 'ver datas')) {
@@ -282,6 +285,9 @@ async function interpretar(m, conteudo) {
     if (!evento) return; // escala e outros: só guarda a resposta
     return auto('Recebemos sua mensagem. Para confirmar, responda TENHO DISPONIBILIDADE ou NÃO POSSO.');
   }
+
+  // desligado: texto solto não grava datas, só fica anotado para a coordenação
+  if (!responde) return anotar(conteudo);
 
   const link = `${app.replace(/\/$/, '')}/identificacao.html`;
   if (meus.length > 1) {

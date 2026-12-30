@@ -716,7 +716,7 @@ async function respostaAoDisparo(m, meus, botao, t, pausado) {
 }
 
 // devolve true se o assistente respondeu; false deixa o webhook seguir como antes
-async function atender({ m, conteudo, meus, porAudio, pausado }) {
+async function atender({ m, conteudo, meus, porAudio, pausado, avisar }) {
   const botao = (m.interactive && ((m.interactive.button_reply || {}).id || (m.interactive.list_reply || {}).id)) || null;
   const citada = !!(m.context && m.context.id);
   const ctx = { tel: m.from, resposta: [], usouIa: false, erro: null, porAudio, citada, pausado };
@@ -785,8 +785,9 @@ async function atender({ m, conteudo, meus, porAudio, pausado }) {
     if (i.intencao === 'COORDENACAO' || i.intencao === 'PEDIR_COORD') {
       if ((i.intencao === 'COORDENACAO' && await temDisparo(meus)) || await jaOrientou(m.from)) { intencao = 'RECADO'; await registrar(); return false; }
       intencao = 'COORDENACAO';
-      await dizer(ctx, 'Esse assunto eu não consigo resolver. Procure alguém da *coordenação* ou do *núcleo* e mande mensagem no privado. 🙏');
+      await dizer(ctx, 'Esse assunto eu não consigo resolver. Vou chamar alguém da *coordenação*, aguarde um pouquinho. 🙏');
       await passarParaCoordenacao(m.from, meus);
+      if (avisar) await avisar('Alguém precisa de você', `+${m.from}: ${String(conteudo).slice(0, 120)}`);
       await registrar(); return true;
     }
 

@@ -205,9 +205,13 @@
     if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
   }
 
+  let pedidoLista = 0, listaNaTela = 0;
   async function carregarLista() {
+    const pedido = ++pedidoLista;
     try {
       const d = await api('conversas');
+      if (pedido < listaNaTela) return; // resposta antiga chegando depois de uma mais nova
+      listaNaTela = pedido;
       conversas = d.conversas; listas = d.listas || []; membros = d.membros || [];
       if (atualLista && !listas.includes(atualLista)) fecharTransmissao();
       // conversa que já está aberta na tela conta como vista
@@ -776,7 +780,19 @@
   }));
   // atualiza sozinho a cada 15 s enquanto a aba está visível
   // a lista é consultada em qualquer aba, para o contador ficar em dia
-  setInterval(() => { if (document.hidden) return; carregarLista(); if (!$('aba-conversas').hidden) { carregarConversa(); carregarTransmissao(); } }, 15000);
+  const atualizar = () => { if (document.hidden) return; carregarLista(); if (!$('aba-conversas').hidden) { carregarConversa(); carregarTransmissao(); } };
+  setInterval(atualizar, 15000);
+  // voltou para o app (ou chegou notificação): busca na hora, sem esperar os 15 s
+  let ultimaVolta = 0;
+  const voltou = () => {
+    if (document.hidden || Date.now() - ultimaVolta < 2000) return; // os eventos abaixo chegam juntos
+    ultimaVolta = Date.now();
+    atualizar();
+  };
+  document.addEventListener('visibilitychange', voltou);
+  ['focus', 'pageshow', 'online'].forEach(ev => window.addEventListener(ev, voltou));
+  // aviso do sw-whatsapp.js: atualiza mesmo que o app já esteja aberto na frente
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'atualizar') atualizar(); });
   // modelo aprovado para uma pessoa só (janela fechada)
   $('wz-aviso').insertAdjacentHTML('afterend', '<button type="button" id="wz-um" hidden>Enviar modelo</button>');
   document.body.insertAdjacentHTML('beforeend', `<div id="wz-um-fundo" class="wa-modal-fundo"><div class="wa-modal" style="max-width:460px;text-align:left">

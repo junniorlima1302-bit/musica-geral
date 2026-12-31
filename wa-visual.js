@@ -80,7 +80,7 @@
   clipe.title = 'Anexar ou enviar modelo'; clipe.setAttribute('aria-label', clipe.title);
   $('wz-enviar').innerHTML = ico(I.enviar, 22); $('wz-enviar').setAttribute('aria-label', 'Enviar'); $('wz-enviar').title = 'Enviar';
   linha.insertAdjacentHTML('beforebegin', `<div id="wv-anexar" hidden>
-    <button type="button" data-a="arquivo"><i style="background:#7f66ff">${ico(I.foto, 20)}</i>Foto ou PDF</button>
+    <button type="button" data-a="arquivo"><i style="background:#7f66ff">${ico(I.foto, 20)}</i>Foto, PDF ou áudio</button>
     <button type="button" data-a="modelo"><i style="background:#008069">${ico(I.modelo, 20)}</i>Modelo aprovado</button></div>`);
   clipe.onclick = (e) => { e.stopPropagation(); $('wv-anexar').hidden = !$('wv-anexar').hidden; $('wz-painel').hidden = true; };
   $('wv-anexar').onclick = (e) => {

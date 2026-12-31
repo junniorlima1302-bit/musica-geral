@@ -145,7 +145,7 @@
   marcar('conversas');
   $('wz').querySelector('.wz-esq').insertAdjacentHTML('afterbegin', '<div class="wz-topo"><b>Conversas</b></div>');
   $('wz-texto').insertAdjacentHTML('beforebegin',
-    '<button type="button" id="wz-clipe" title="Anexar imagem ou PDF">📎</button><input type="file" id="wz-arquivo" accept="image/jpeg,image/png,application/pdf" hidden>');
+    '<button type="button" id="wz-clipe" title="Anexar imagem, PDF ou áudio">📎</button><input type="file" id="wz-arquivo" accept="image/jpeg,image/png,application/pdf,audio/*,.mp3,.m4a,.aac,.amr,.ogg,.opus" hidden>');
 
   async function subir(f) {
     const imagem = /^image\/(jpeg|png)$/.test(f.type);
@@ -442,7 +442,7 @@
     #wz #wz-mic:hover{background:#e9edef!important}
     #wz-grav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;padding:8px 10px;background:#fff;border-radius:12px}
     #wz-grav[hidden],#wz #wz-grav [hidden]{display:none}
-    #wz-tempo{font-size:14px;color:#b42318;font-weight:700;margin-right:auto}
+    #wz-tempo{font-size:14px;color:#b42318;font-weight:700;margin-right:auto;min-width:0;overflow-wrap:anywhere}
     #wz-ouvir{height:36px;flex:1;min-width:180px}
     #wz #wz-grav button{padding:8px 14px!important;border-radius:18px!important;background:#f0f2f5!important;color:#111b21!important;font-weight:700}
     #wz #wz-grav #wz-mandar{background:#008069!important;color:#fff!important}
@@ -501,7 +501,7 @@
         const d = (await api('previa', { filtro })).destinatarios;
         if (!d.some(x => x.tem_telefone && !x.optout && x.janela)) throw new Error('Ninguém desta lista escreveu nas últimas 24h.');
       }
-      const ext = arquivo.type === 'audio/ogg' ? '.ogg' : '.m4a';
+      const ext = EXTENSOES[arquivo.type] || '.m4a';
       const caminho = crypto.randomUUID() + ext;
       const { error } = await supabase.storage.from('whatsapp').upload(caminho, arquivo, { contentType: arquivo.type });
       if (error) throw new Error('Falha ao enviar o áudio: ' + error.message);
@@ -517,6 +517,38 @@
       carregarLista();
     } catch (e) { alert(e.message); }
     enviando = false; $('wz-enviar').disabled = $('wz-mandar').disabled = false;
+  }
+  // arquivo de áudio guardado no celular: mesma prévia e mesmo envio da gravação
+  // o celular informa o tipo de formas variadas (ou nenhuma): vale a extensão do nome
+  const TIPOS_AUDIO = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', amr: 'audio/amr', ogg: 'audio/ogg', opus: 'audio/ogg' };
+  const EXTENSOES = { 'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/aac': '.aac', 'audio/amr': '.amr', 'audio/ogg': '.ogg' };
+  async function prepararAudio(f) {
+    const tipo = TIPOS_AUDIO[(f.name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase()] ||
+      { 'audio/mpeg': 'audio/mpeg', 'audio/mp3': 'audio/mpeg', 'audio/mp4': 'audio/mp4', 'audio/x-m4a': 'audio/mp4', 'audio/aac': 'audio/aac', 'audio/amr': 'audio/amr', 'audio/ogg': 'audio/ogg', 'audio/opus': 'audio/ogg' }[f.type];
+    if (!tipo) throw new Error('O WhatsApp não aceita esse formato. Use MP3, M4A, AAC, AMR ou OGG (Opus).');
+    if (!f.size) throw new Error('Arquivo vazio');
+    if (f.size > 16 * 1024 * 1024) throw new Error('Áudio acima de 16 MB');
+    if (tipo === 'audio/ogg') {
+      // em OGG, o WhatsApp só aceita o codec Opus em um canal (mono)
+      const inicio = new TextDecoder('latin1').decode(await f.slice(0, 200).arrayBuffer());
+      const i = inicio.indexOf('OpusHead');
+      if (i < 0 || inicio.charCodeAt(i + 9) !== 1) throw new Error('Esse OGG não é aceito pelo WhatsApp (precisa ser Opus mono). Converta para MP3.');
+    }
+    // o envio ao Supabase usa o tipo do próprio Blob, por isso ele é recriado com o tipo certo
+    return new Blob([f], { type: tipo });
+  }
+  async function anexarAudio(f) {
+    const id = atual, lista = atualLista;
+    if (enviando) return;
+    let arquivo;
+    try { arquivo = await prepararAudio(f); }
+    catch (erro) { return alert(erro.message); }
+    if (id !== atual || lista !== atualLista) return; // trocou de conversa
+    descartarAudio();
+    gravacao = { arquivo, previa: URL.createObjectURL(arquivo) };
+    $('wz-ouvir').src = gravacao.previa; $('wz-ouvir').hidden = false;
+    $('wz-grav').hidden = false; $('wz-parar').hidden = true; $('wz-mandar').hidden = false;
+    $('wz-tempo').textContent = f.name;
   }
   $('wz-mic').onclick = gravarAudio;
   $('wz-parar').onclick = () => { if (gravador && gravador.state === 'recording') gravador.stop(); };
@@ -744,7 +776,9 @@
   $('wz-clipe').onclick = () => $('wz-arquivo').click();
   $('wz-arquivo').onchange = async (e) => {
     const f = e.target.files[0];
-    if (f && await dlgConfirmar('Enviar "' + f.name + '" para ' + $('wz-nome').textContent + '?')) enviar(f);
+    // áudio abre a prévia para ouvir antes; imagem e PDF seguem com a confirmação
+    if (f && (/^audio\//.test(f.type) || /\.(mp3|m4a|aac|amr|ogg|opus)$/i.test(f.name))) await anexarAudio(f);
+    else if (f && await dlgConfirmar('Enviar "' + f.name + '" para ' + $('wz-nome').textContent + '?')) enviar(f);
     e.target.value = '';
   };
   $('wz-texto').oninput = (e) => { e.target.style.height = '42px'; e.target.style.height = Math.min(e.target.scrollHeight, 130) + 'px'; };

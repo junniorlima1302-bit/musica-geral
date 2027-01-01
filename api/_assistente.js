@@ -592,7 +592,41 @@ async function salvarRespostas(mb, mes, marcados, motivo) {
 }
 
 /* ---------- a coordenação registra a disponibilidade pela pessoa ---------- */
-async function disponibilidadeDe(membro_id) {
+// o que a pessoa já tinha dito ao Nicó: a leitura que ficou na sessão ou, sem ela, as mensagens dos últimos dias
+async function lerDoQueEnviou(mb, comps, mes) {
+  const [c] = await W.db(`whatsapp_contatos?select=telefone&membro_id=eq.${encodeURIComponent(mb.id)}`);
+  if (!c || !c.telefone) return { textos: [] };
+  const fim = String(c.telefone).replace(/\D/g, '').slice(-8), chave = W.chaveTelefone(c.telefone);
+  const desde = new Date(Date.now() - 7 * 86400000).toISOString();
+  const [sessoes, recebidas] = await Promise.all([
+    W.db(`whatsapp_sessoes?select=*&telefone=like.*${fim}`),
+    W.db(`whatsapp_recebidas?select=*&telefone=like.*${fim}&recebida_em=gte.${desde}&order=recebida_em.desc&limit=12`)
+  ]);
+  const ultimas = recebidas.filter(r => W.chaveTelefone(r.telefone) === chave).reverse();
+  let audios = 0;
+  const textos = (await Promise.all(ultimas.map(r => r.texto !== '[audio]' ? r.texto
+    : ++audios <= 3 ? transcrever(r.midia) : null)))
+    .filter(t => t && !/^\[[a-z_]+\]$/i.test(t));
+
+  const sessao = sessoes.find(x => W.chaveTelefone(x.telefone) === chave && x.atualizado_em >= desde);
+  const e = sessao && sessao.estado;
+  if (e && e.mes === mes && String(e.membro_id) === String(mb.id) && ['confirmar', 'motivo'].includes(e.etapa) && e.naoPode) {
+    // a sessão guarda posições da lista enviada: converte para a lista de agora
+    const ids = e.naoPode.map(i => String(e.ids[i]));
+    const agora = comps.map((_, i) => i).filter(i => ids.includes(String(comps[i].id)));
+    if (agora.length === ids.length && e.ids.length === comps.length) {
+      return { textos, naoPode: agora, motivo: e.motivo || '', observacao: e.observacao || '', duvida: (e.duvida || []).length };
+    }
+  }
+  if (!textos.length) return { textos };
+  // as mais novas têm prioridade quando o texto passa do limite
+  let conversa = textos.join('\n');
+  if (conversa.length > AUDIO_MAX) conversa = conversa.slice(-AUDIO_MAX);
+  const r = await interpretarDatas({}, comps, conversa);
+  return r ? { textos, ...r, duvida: r.duvida.length } : { textos };
+}
+
+async function disponibilidadeDe(membro_id, ler) {
   const mb = await membro(membro_id);
   if (!mb) throw new Error('Este contato não é um membro ativo do cadastro');
   const mes = await W.mesAtivo();
@@ -601,13 +635,16 @@ async function disponibilidadeDe(membro_id) {
   if (!comps.length) throw new Error('Não há compromissos no mês ativo');
   const musica = ehMusica(mb);
   const todas = antes.some(a => a.todas_datas), nenhuma = antes.some(a => a.nenhuma_data);
+  const lido = ler ? await lerDoQueEnviou(mb, comps, mes).catch(e => { console.error('leitura:', e.message); return { textos: [] }; }) : { textos: [] };
+  const entendeu = Array.isArray(lido.naoPode), nao = new Set(lido.naoPode);
   return {
+    entendeu, textos: lido.textos.slice(-4), duvida: lido.duvida || 0, observacao: lido.observacao || '',
     nome: mb.nome, mes, mes_nome: nomeMes(mes), respondeu: antes.length > 0,
-    compromissos: comps.map(c => ({
+    compromissos: comps.map((c, i) => ({
       id: String(c.id), nome: semTags(c.nome), turno: semTags(c.turno),
-      pode: !antes.length ? false : todas ? true : nenhuma ? false : musica ? !jaTinha(antes, c) : !!jaTinha(antes, c)
+      pode: entendeu ? !nao.has(i) : !antes.length ? false : todas ? true : nenhuma ? false : musica ? !jaTinha(antes, c) : !!jaTinha(antes, c)
     })),
-    motivo: musica ? ((antes.find(a => a.justificativa) || {}).justificativa || '') : '',
+    motivo: musica ? (lido.motivo || (antes.find(a => a.justificativa) || {}).justificativa || '') : '',
     pede_motivo: musica, mb, comps
   };
 }

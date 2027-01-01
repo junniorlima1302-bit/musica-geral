@@ -328,6 +328,7 @@
   function abrirTransmissao(nome) {
     descartarAudio();
     atual = null; atualLista = nome; desenhado = ''; citar(null); $('wz-um').hidden = true; $('wz-nico').hidden = true;
+    $('wz-cab').dataset.id = '';
     $('wz').classList.add('aberta');
     $('wz-cab').hidden = false;
     $('wz-nome').textContent = nome;
@@ -390,6 +391,7 @@
     descartarAudio();
     atualLista = null; $('wz-opcoes').hidden = $('wz-modelo').hidden = true; desenharListas();
     atual = id; desenhado = ''; citar(null); $('wz-um').hidden = true; $('wz-nico').hidden = true;
+    $('wz-cab').dataset.id = id;
     $('wz').classList.add('aberta');
     $('wz-cab').hidden = false;
     $('wz-nome').textContent = c.nome;

@@ -487,7 +487,7 @@ const ACOES = {
   },
 
   async dispo_ver({ membro_id }) {
-    const { mb, comps, ...d } = await A.disponibilidadeDe(String(membro_id || ''));
+    const { mb, comps, ...d } = await A.disponibilidadeDe(String(membro_id || ''), true);
     const [c] = await W.db(`whatsapp_contatos?select=ultima_msg_em,optout&membro_id=eq.${encodeURIComponent(String(membro_id))}`);
     return { ...d, janela: !!c && !c.optout && W.janelaAberta(c.ultima_msg_em) };
   },

@@ -1,6 +1,7 @@
 // Ações da tela WhatsApp (somente admin).
 // POST /api/whatsapp { acao, ... }  Header: Authorization: Bearer <access_token>
 const W = require('./_whatsapp');
+const A = require('./_assistente');
 const TIPOS = ['disponibilidade', 'lembrete', 'escala', 'escala_repertorio', 'evento', 'personalizada'];
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -483,6 +484,25 @@ const ACOES = {
     const id = await W.enviarMensagem(c.telefone, conteudo);
     await W.db('whatsapp_mensagens', { method: 'POST', prefer: 'return=minimal', body: { wa_message_id: id, telefone: c.telefone, texto: msg, responde_a: responde_a || null } });
     return { ok: true };
+  },
+
+  async dispo_ver({ membro_id }) {
+    const { mb, comps, ...d } = await A.disponibilidadeDe(String(membro_id || ''));
+    const [c] = await W.db(`whatsapp_contatos?select=ultima_msg_em,optout&membro_id=eq.${encodeURIComponent(String(membro_id))}`);
+    return { ...d, janela: !!c && !c.optout && W.janelaAberta(c.ultima_msg_em) };
+  },
+
+  async dispo_salvar({ membro_id, mes, pode, motivo, avisar }) {
+    const r = await A.registrarPelaCoordenacao(String(membro_id || ''), mes, Array.isArray(pode) ? pode : [], motivo);
+    const [c] = await W.db(`whatsapp_contatos?select=telefone&membro_id=eq.${encodeURIComponent(String(membro_id))}`);
+    // encerra o envio que ficou pela metade no Nicó
+    if (c && c.telefone) await A.apagarSessao(c.telefone).catch(e => console.error('sessão:', e.message));
+    let aviso = null;
+    if (avisar) {
+      try { await ACOES.responder({ membro_id, texto: `✅ Disponibilidade de ${r.mes_nome} registrada. Obrigado, ${r.nome.split(/\s+/)[0]}!` }); }
+      catch (e) { aviso = 'Disponibilidade salva, mas a mensagem não foi enviada: ' + e.message; }
+    }
+    return { ok: true, aviso };
   },
 
   async reagir({ membro_id, id, emoji }) {

@@ -43,25 +43,22 @@
   new MutationObserver(mostrarBotao).observe(cab, { attributes: true, attributeFilter: ['hidden', 'data-id'] });
   mostrarBotao();
 
-  // o que a pessoa escreveu por último, para conferir sem sair da janela
-  const ultimas = () => [...document.querySelectorAll('#wz-msgs .wz-b:not(.minha)')].slice(-3).map(b => {
-    const c = b.cloneNode(true);
-    c.querySelectorAll('.wz-meta,.wz-acoes,.wz-cita,.wz-reac').forEach(x => x.remove());
-    return c.textContent.trim() || (c.querySelector('audio') ? '🎤 Áudio (ouça na conversa)' : '');
-  }).filter(Boolean);
-
   function desenhar() {
-    const msgs = ultimas();
     let titulo = null;
     $('wd-corpo').innerHTML = `<p><b>${esc(dados.nome)}</b> · ${esc(dados.mes_nome)}${dados.respondeu ? ' · <b>já respondeu</b> (salvar substitui)' : ''}</p>` +
-      (msgs.length ? `<blockquote>${esc(msgs.join('\n'))}</blockquote>` : '') +
-      '<p>Marque as datas em que a pessoa <b>PODE</b>.</p><button type="button" id="wd-todas">Marcar / desmarcar todas</button>' +
+      (dados.textos.length ? `<blockquote>${esc(dados.textos.join('\n'))}</blockquote>` : '') +
+      (dados.entendeu ? '<p>Já marquei o que a pessoa enviou. Confira e salve. Marcado = <b>PODE</b>.</p>'
+        : '<p><b>Não consegui ler as datas nas mensagens.</b> Marque onde a pessoa <b>PODE</b>.</p>') +
+      (dados.duvida ? '<p>⚠️ Ela demonstrou dúvida em alguma data: deixei desmarcada.</p>' : '') +
+      (dados.observacao ? `<p>📝 ${esc(dados.observacao)}</p>` : '') +
+      '<button type="button" id="wd-todas">Marcar / desmarcar todas</button>' +
       dados.compromissos.map(c => {
         const cabeca = c.nome !== titulo ? `<h4>${esc(titulo = c.nome)}</h4>` : '';
         return `${cabeca}<label><input type="checkbox" value="${esc(c.id)}" ${c.pode ? 'checked' : ''}> ${esc(c.turno)}</label>`;
       }).join('') +
       (dados.pede_motivo ? `<h4>Motivo das datas em que não pode (opcional)</h4><textarea id="wd-motivo" rows="2" maxlength="300">${esc(dados.motivo)}</textarea>` : '') +
-      (dados.janela ? '<h4>Aviso</h4><label><input type="checkbox" id="wd-avisar" checked> Avisar a pessoa que foi registrado</label>' : '');
+      (dados.janela ? '<h4>Aviso</h4><label><input type="checkbox" id="wd-avisar" checked> Nicó avisa: “disponibilidade registrada”</label>'
+        : '<p>⚠️ Passaram 24h: o Nicó não consegue enviar o aviso.</p>');
     $('wd-todas').onclick = () => {
       const caixas = [...$('wd-corpo').querySelectorAll('input[type=checkbox]')].filter(x => x.id !== 'wd-avisar');
       const marcar = caixas.some(x => !x.checked);
@@ -73,7 +70,7 @@
     const pedido = id = cab.dataset.id;
     dados = null;
     $('wd').hidden = false; $('wd-salvar').disabled = true;
-    $('wd-corpo').textContent = 'Carregando...';
+    $('wd-corpo').textContent = 'Lendo o que a pessoa enviou...';
     try {
       const r = await window.wzApi('dispo_ver', { membro_id: pedido });
       if ($('wd').hidden || cab.dataset.id !== pedido) return;

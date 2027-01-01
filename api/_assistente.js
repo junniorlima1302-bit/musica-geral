@@ -560,21 +560,15 @@ async function avancar(ctx, mb, sessao, comps, lido) {
   await botoes(ctx, `${texto}\n\n${pergunta}`, lista);
 }
 
-// grava igual à tela do app
-async function gravar(ctx, mb, sessao, comps) {
-  const { mes, aberto } = await periodoAberto();
-  if (!aberto || mes !== sessao.mes) {
-    await apagarSessao(ctx.tel);
-    return dizer(ctx, 'O período de envio foi encerrado antes da confirmação. Nada foi alterado. Fale com a coordenação.');
-  }
+// grava a resposta de alguém (pelo Nicó ou pela coordenação). "marcados" = o que vai para o banco
+async function salvarRespostas(mb, mes, marcados, motivo) {
+  let falha = null;
   const musica = ehMusica(mb);
   const antes = await respostasDe(mb.nome, mes);
-  const nao = new Set(sessao.naoPode);
-  const marcados = comps.filter((_, i) => musica ? nao.has(i) : !nao.has(i));
   const pessoa = { nome_pessoa: mb.nome, ministerio: mb.ministerio, tipo: mb.tipo || '', instrumento: mb.instrumento || '', mes_ref: mes };
   let linhas = marcados.map(c => ({
     ...pessoa, evento: String(c.nome).trim(), turno: String(c.turno).trim(), compromisso_id: c.id,
-    justificativa: musica ? ((jaTinha(antes, c) || {}).justificativa || sessao.motivo || null) : null
+    justificativa: musica ? ((jaTinha(antes, c) || {}).justificativa || motivo || null) : null
   }));
   if (!linhas.length) linhas = [musica
     ? { ...pessoa, evento: '__TODAS_DATAS__', turno: '__TODAS__', todas_datas: true }
@@ -591,9 +585,54 @@ async function gravar(ctx, mb, sessao, comps) {
     if (entraram.length || sairam.length) {
       await W.db('edicoes_disponibilidade', { method: 'POST', prefer: 'return=minimal', body: {
         nome_pessoa: mb.nome, ministerio: mb.ministerio, mes_ref: mes, entraram, sairam, visto: false, criado_em: new Date().toISOString()
-      } }).catch(e => { ctx.erro = e.message; });
+      } }).catch(e => { falha = e.message; });
     }
   }
+  return falha;
+}
+
+/* ---------- a coordenação registra a disponibilidade pela pessoa ---------- */
+async function disponibilidadeDe(membro_id) {
+  const mb = await membro(membro_id);
+  if (!mb) throw new Error('Este contato não é um membro ativo do cadastro');
+  const mes = await W.mesAtivo();
+  if (!mes) throw new Error('Não há mês ativo no aplicativo');
+  const [comps, antes] = await Promise.all([compromissosDo(mes), respostasDe(mb.nome, mes)]);
+  if (!comps.length) throw new Error('Não há compromissos no mês ativo');
+  const musica = ehMusica(mb);
+  const todas = antes.some(a => a.todas_datas), nenhuma = antes.some(a => a.nenhuma_data);
+  return {
+    nome: mb.nome, mes, mes_nome: nomeMes(mes), respondeu: antes.length > 0,
+    compromissos: comps.map(c => ({
+      id: String(c.id), nome: semTags(c.nome), turno: semTags(c.turno),
+      pode: !antes.length ? false : todas ? true : nenhuma ? false : musica ? !jaTinha(antes, c) : !!jaTinha(antes, c)
+    })),
+    motivo: musica ? ((antes.find(a => a.justificativa) || {}).justificativa || '') : '',
+    pede_motivo: musica, mb, comps
+  };
+}
+
+async function registrarPelaCoordenacao(membro_id, mes, pode, motivo) {
+  const d = await disponibilidadeDe(membro_id);
+  if (d.mes !== mes) throw new Error('O mês ativo mudou. Abra a janela de novo.');
+  const sim = new Set((pode || []).map(String));
+  const marcados = d.comps.filter(c => ehMusica(d.mb) ? !sim.has(String(c.id)) : sim.has(String(c.id)));
+  const falha = await salvarRespostas(d.mb, mes, marcados, String(motivo || '').trim().slice(0, 300));
+  if (falha) console.error('edicoes_disponibilidade:', falha);
+  return { nome: d.nome, mes_nome: d.mes_nome };
+}
+
+// grava igual à tela do app
+async function gravar(ctx, mb, sessao, comps) {
+  const { mes, aberto } = await periodoAberto();
+  if (!aberto || mes !== sessao.mes) {
+    await apagarSessao(ctx.tel);
+    return dizer(ctx, 'O período de envio foi encerrado antes da confirmação. Nada foi alterado. Fale com a coordenação.');
+  }
+  const nao = new Set(sessao.naoPode);
+  const marcados = comps.filter((_, i) => ehMusica(mb) ? nao.has(i) : !nao.has(i));
+  const falha = await salvarRespostas(mb, mes, marcados, sessao.motivo);
+  if (falha) ctx.erro = falha;
   await apagarSessao(ctx.tel);
   return dizer(ctx, `✅ Disponibilidade de ${nomeMes(mes)} registrada. Obrigado, ${mb.nome.split(/\s+/)[0]}!`);
 }
@@ -852,4 +891,4 @@ async function atender({ m, conteudo, meus, porAudio, pausado, avisar }) {
 
 const emColeta = async (tel) => { const s = await lerSessao(tel); return !!s && !s.antiga; };
 
-module.exports = { atender, conversar, emColeta, lembrar, transcrever, liberado, dataDoTurno, porPalavras, JA_RESPONDI };
+module.exports = { disponibilidadeDe, registrarPelaCoordenacao, apagarSessao, atender, conversar, emColeta, lembrar, transcrever, liberado, dataDoTurno, porPalavras, JA_RESPONDI };
